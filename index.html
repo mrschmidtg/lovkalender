@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Skollov, röda dagar och ledighet för alla kommuner i Sverige."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lovkalender"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon-180.png"><link rel="icon" href="ikon-192.png"><script src="wasm_exec.js?v=b1863c281ac6"></script><script src="motor.js?v=b1863c281ac6"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><title>Lovkalender</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230063d6'/%3E%3Crect x='10' y='21' width='44' height='12' rx='6' fill='%23fff'/%3E%3Crect x='10' y='38' width='28' height='12' rx='6' fill='%23fff' fill-opacity='.6'/%3E%3Ccircle cx='48' cy='44' r='6' fill='%23ff6961'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Inter;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:block}
+:root{--bg:#fff;--grupp:#f2f2f7;--kort:#fff;--sido:rgba(242,242,247,.86);--text:#000;--svag:#636368;--linje:rgba(60,60,67,.18);--fyll:rgba(118,118,128,.14);--tint:#0063d6;--pa:#248a3d;
+--lov:#0055bd;--lovb:#d3e6ff;--stud:#8a4300;--studb:#ffe5c2;--rod:#d70015;--rodb:#ffe0e1;--valt:#fff;--skugga:0 12px 48px rgba(0,0,0,.24),0 0 0 .5px rgba(0,0,0,.12)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--grupp:#1c1c1e;--kort:#2c2c2e;--sido:rgba(28,28,30,.86);--text:#fff;--svag:#a1a1a8;--linje:rgba(120,120,128,.36);--fyll:rgba(118,118,128,.3);--tint:#409cff;--pa:#30d158;
+--lov:#a9d1ff;--lovb:#0d3a70;--stud:#ffc777;--studb:#523000;--rod:#ff7a75;--rodb:#4d1416;--valt:#636366;--skugga:0 12px 48px rgba(0,0,0,.7),0 0 0 .5px rgba(255,255,255,.16)}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,"SF Pro Text",Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-optical-sizing:auto;display:grid;grid-template-columns:272px 1fr;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--tint) 60%,transparent);outline-offset:2px}
+/* sidofält */
+#sido{background:var(--sido);border-right:.5px solid var(--linje);display:flex;flex-direction:column;min-height:0}
+#sido h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:22px 20px 12px}
+.sok{margin:0 14px 10px;position:relative}
+.sok svg{position:absolute;left:9px;top:9px;width:16px;height:16px;color:var(--svag)}
+.sok input{width:100%;height:34px;border:0;border-radius:10px;background:var(--fyll);padding:0 10px 0 32px}
+.sok input::placeholder{color:var(--svag)}
+#lista{flex:1;overflow-y:auto;padding:0 10px 10px;margin:0;list-style:none;scrollbar-width:thin}
+#lista button{display:flex;align-items:center;width:100%;min-height:36px;padding:5px 10px;border-radius:8px;text-align:left;gap:8px}
+#lista button:hover{background:var(--fyll)}
+#lista [aria-current=true]{background:var(--tint);color:#fff}
+@media(prefers-color-scheme:dark){#lista [aria-current=true]{background:#0a62cf}}
+#lista span{flex:1}#lista small{font-size:12px;color:var(--svag)}#lista [aria-current=true] small{color:#fff}
+#lista .tom{padding:16px 10px;color:var(--svag)}
+.fot{border-top:.5px solid var(--linje);padding:10px}
+.fot button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left}
+.fot button:hover{background:var(--fyll)}.fot svg{width:20px;height:20px;color:var(--tint);flex:none}
+.fot small{display:block;color:var(--svag);font-size:12px}
+/* huvudyta */
+#yta{overflow-y:auto;min-width:0;scroll-padding-top:64px}
+.verktyg{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:11px 32px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.8) blur(24px)}
+.seg{display:flex;background:var(--fyll);border-radius:9px;padding:2px}
+.seg button{min-height:30px;padding:0 16px;border-radius:7px;font-weight:500;font-size:14px}
+.seg [aria-pressed=true]{background:var(--valt);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:600}
+.mellan{flex:1}
+.valj{appearance:none;border:0;height:34px;border-radius:9px;background:var(--fyll) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='none' stroke='%238a8a8e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 10px center/9px;padding:0 28px 0 12px;font-weight:500}
+.valj option{color:#000;background:#fff}
+.knapp{min-height:34px;padding:0 16px;border-radius:17px;font-weight:600;background:var(--fyll);color:var(--tint);white-space:nowrap}
+.knapp.p{background:#0063d6;color:#fff}.knapp:active{opacity:.7}.knapp:disabled{opacity:.4;cursor:default}
+.inre{max-width:1180px;margin:auto;padding:14px 32px 70px}
+h1{font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-.028em;margin:0}
+#nasta{font-size:21px;letter-spacing:-.012em;color:var(--svag);margin:4px 0 18px}#nasta b{color:var(--text);font-weight:600}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.filter button{display:flex;align-items:center;gap:7px;min-height:32px;padding:0 13px 0 10px;border-radius:16px;background:var(--fyll);color:var(--svag);font-size:14px;font-weight:500}
+.filter i{width:16px;height:16px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center}
+.filter svg{width:9px;height:9px;opacity:0}
+.filter [aria-pressed=true]{color:var(--text)}.filter [aria-pressed=true] i{background:var(--c);border-color:var(--c);color:var(--bg)}.filter [aria-pressed=true] svg{opacity:1}
+.varn{background:var(--grupp);border-radius:14px;margin:0 0 24px;padding:2px 16px}
+.varn summary{cursor:pointer;padding:11px 0;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+.varn summary::-webkit-details-marker{display:none}.varn summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--svag);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.varn[open] summary::after{transform:rotate(-135deg)}.varn summary svg{width:20px;color:var(--stud)}
+.varn ul{margin:0;padding:0 0 12px 30px;color:var(--svag)}.varn li{margin:4px 0}
+/* kalender */
+.man{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:34px 36px}
+.man h2{font-size:20px;font-weight:600;letter-spacing:-.018em;margin:0 0 6px 24px}.man h2::first-letter{text-transform:uppercase}
+.man .nu h2{color:var(--rod)}
+.man table{width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed;font-variant-numeric:tabular-nums}
+.man th{font-size:11px;font-weight:600;color:var(--svag);height:20px}.man th:first-child,.man td.v{width:24px}
+.man td{text-align:center;height:30px;padding:0;font-size:14px}.man td.v{font-size:10.5px;color:var(--svag);font-weight:500}
+.man td.hg{color:var(--svag)}
+.man td button,.man td b{display:grid;place-items:center;width:100%;height:30px;font-weight:inherit;font-size:inherit;position:relative}
+td.lov button{background:var(--lovb);color:var(--lov);font-weight:600}td.stud button{background:var(--studb);color:var(--stud);font-weight:600}
+td.st button{border-radius:15px 0 0 15px}td.sl button{border-radius:0 15px 15px 0}td.st.sl button{border-radius:15px}
+td.rod button{color:var(--rod);font-weight:700}
+td.rod:not(.lov):not(.stud) button::before{content:"";position:absolute;width:30px;height:30px;border-radius:50%;background:var(--rodb);z-index:-1}td.rod button{z-index:0}
+td.afton button::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--rod)}
+td.prel button{background:repeating-linear-gradient(120deg,var(--lovb) 0 5px,color-mix(in srgb,var(--lovb) 45%,transparent) 5px 9px)}
+td.idag b,td.idag button span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--text);color:var(--bg);font-weight:700;margin:auto}
+.man button:hover{filter:brightness(.95)}
+/* lista */
+.lm{margin:0 0 26px;max-width:760px}.lm h2{font-size:20px;font-weight:600;letter-spacing:-.018em;margin:0 0 8px}.lm h2::first-letter{text-transform:uppercase}
+.grupp{background:var(--grupp);border-radius:14px;overflow:hidden}
+.post{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:10px 16px;min-height:60px;position:relative}
+.post+.post::before{content:"";position:absolute;top:0;left:72px;right:0;border-top:.5px solid var(--linje)}
+.post .d{width:42px;text-align:center;flex:none}.post .d b{display:block;font-size:23px;line-height:1;font-weight:600;letter-spacing:-.03em}.post .d small{font-size:12px;color:var(--svag)}
+.post .s{width:4px;align-self:stretch;border-radius:2px;background:var(--c);flex:none}
+.post .t{flex:1;min-width:0}.post .t b{display:block;font-weight:600;font-size:16px}.post .t small,.post .e{color:var(--svag);font-size:14px}
+.post.forbi{opacity:.5}
+/* alla */
+.tabell{width:100%;border-collapse:collapse;background:var(--grupp);border-radius:14px;overflow:hidden}
+.tabell th{font-size:13px;font-weight:600;color:var(--svag);text-align:left;padding:11px 16px}
+.tabell td{padding:9px 16px;border-top:.5px solid var(--linje);vertical-align:top}.tabell small{display:block;color:var(--svag);font-size:13px}
+.tabell button{font-weight:600;color:var(--tint);text-align:left}
+.rulla{overflow-x:auto;border-radius:14px}.dam{color:var(--svag);max-width:74ch;margin:6px 0 18px}.dam a,.pop a{color:var(--tint)}
+#kalla{margin-top:36px;font-size:13px}
+/* klämdagar */
+.under{font-size:21px;letter-spacing:-.012em;color:var(--svag);margin:4px 0 18px}.under b{color:var(--text);font-weight:600}
+.styr{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-bottom:14px}.styr .filter{margin:0}
+.steg2{display:flex;align-items:center;background:var(--fyll);border-radius:10px;height:36px}.steg2 button{width:42px;height:36px;font-size:21px;line-height:1}.steg2 button:disabled{opacity:.3}.steg2 output{min-width:150px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;border:solid var(--linje);border-width:0 1px;line-height:20px}
+#klam h2{font-size:20px;font-weight:600;letter-spacing:-.018em;margin:28px 0 8px}#klam .grupp{max-width:860px}
+.kp{padding:14px 16px;position:relative}.kp+.kp::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--linje)}
+.kp .h{display:flex;gap:4px 16px;flex-wrap:wrap;align-items:baseline}.kp b{font-size:16px;font-weight:600}.kp .u{margin-left:auto;font-weight:600}.kp small{display:block;width:100%;color:var(--svag);font-size:14px}
+.rem{display:flex;flex-wrap:wrap;gap:6px 0;margin-top:10px}.rem span{display:grid;justify-items:center;width:32px;font-size:11px;color:var(--svag)}
+.c{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;position:relative;margin-top:2px}
+.c.sem{background:#0063d6;color:#fff}.c.rod,.c.afton{background:var(--rodb);color:var(--rod)}.c.helg{color:var(--svag);background:var(--fyll)}.c.skola:not(.sem){color:var(--text)}
+.c.skola::after{content:"";position:absolute;bottom:-7px;width:16px;height:4px;border-radius:2px;background:var(--stud)}.rem{padding-bottom:7px}
+.forkl{display:flex;flex-wrap:wrap;gap:12px 20px;font-size:13px;color:var(--svag);margin:18px 0 0}.forkl span{display:flex;gap:7px;align-items:center}.forkl .c{width:22px;height:22px;font-size:11px;margin:0}.forkl .c.skola{background:var(--fyll)}
+.knappar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 26px}.stor{min-height:44px;border-radius:22px;padding:0 22px;font-size:16px}
+#klam h1{max-width:26ch;text-wrap:balance}
+.kp .atg{display:flex;gap:8px;margin-top:8px}.kp .atg button{min-height:32px;padding:0 13px;border-radius:16px;background:var(--fyll);color:var(--tint);font-weight:500;font-size:14px}
+.kp .atg .ja{color:var(--pa);display:flex;align-items:center;gap:6px}.kp .atg svg{width:12px}
+.mer{margin-top:18px;border-top:.5px solid var(--linje);max-width:860px}.mer>summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:17px;list-style:none;display:flex;align-items:center}.mer>summary::-webkit-details-marker{display:none}.mer>summary::after{content:"";margin-left:auto;margin-right:6px;width:8px;height:8px;border:solid var(--svag);border-width:0 2px 2px 0;transform:rotate(45deg)}.mer[open]>summary::after{transform:rotate(-135deg)}.mer .filter{margin:0 0 12px}.mer[open]{padding-bottom:14px}
+textarea{width:100%;margin-top:12px;border:0;border-radius:14px;background:var(--kort);color:var(--text);font:inherit;line-height:1.5;padding:14px 16px;resize:vertical}
+.k input[type=date]{border:0;background:var(--fyll);border-radius:8px;height:34px;padding:0 10px;color:var(--text)}
+#ansVad button,#egVad button{flex:1}
+.meny{position:fixed;z-index:20;width:264px;background:var(--kort);border-radius:14px;box-shadow:var(--skugga);padding:6px}.meny button{display:block;width:100%;text-align:left;min-height:38px;padding:0 12px;border-radius:9px}.meny button:hover,.meny button:focus-visible{background:var(--fyll)}.meny hr{border:0;border-top:.5px solid var(--linje);margin:6px 12px}
+@media(prefers-color-scheme:light){.meny{background:#fff}}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:30;display:flex;gap:18px;align-items:center;background:var(--text);color:var(--bg);border-radius:24px;padding:0 20px;min-height:48px;box-shadow:var(--skugga);font-weight:500;white-space:nowrap}.toast button{font-weight:700;min-height:44px;text-decoration:underline}
+/* skift */
+#skift{width:min(600px,calc(100vw - 32px))}
+.kp .rem em{font-style:normal;font-weight:600;font-size:11px;min-height:14px;color:var(--text)}
+.man.sk td{height:42px}.man.sk td button,.man.sk td b{height:42px;grid-template-rows:26px 14px;align-content:center}.man.sk td em{font-style:normal;font-size:10.5px;font-weight:700;line-height:14px;padding:0 5px;border-radius:7px;background:var(--fyll);color:var(--text)}.man.sk td.lov em,.man.sk td.stud em{background:var(--bg);color:var(--text)}.man.sk td em.andrad{outline:1.5px solid var(--tint)}
+.man.sk td.idag b span,.man.sk td.idag button span{width:26px;height:26px}.man.sk td.rod:not(.lov):not(.stud) button::before{width:28px;height:28px;top:0}.man.sk td.afton button::after{bottom:auto;top:1px}
+.man.sk td.idag b{background:none;color:inherit;border-radius:0;width:100%}
+.passval{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.passval button{min-height:34px;padding:0 12px;border-radius:17px;background:var(--fyll);font-weight:500}.passval button[aria-pressed=true],.pensel button[aria-pressed=true]{background:#0063d6;color:#fff}
+.pensel{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pensel button{min-height:36px;padding:0 14px;border-radius:18px;background:var(--fyll);font-weight:500}
+.rullh{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px}.rullh label{display:flex;gap:8px;align-items:center;color:var(--svag)}
+.cykel{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}.cykel th{font-size:12px;color:var(--svag);font-weight:600}.cykel th:first-child{width:30px}.cykel td button{width:100%;min-width:32px;height:38px;border-radius:9px;background:var(--kort);font-weight:600}.cykel td button.har{background:#0063d6;color:#fff}.cykel tr.nu th{color:var(--rod)}
+.typ{display:flex;align-items:center;gap:8px;padding:9px 12px 9px 16px;position:relative;flex-wrap:wrap}.typ input{border:0;background:var(--fyll);border-radius:8px;height:34px;padding:0 8px;min-width:0}.typ .b{width:44px;text-align:center;font-weight:700;text-transform:uppercase}.typ .n{flex:1 1 90px}.typ input.tid{flex:none;width:58px;text-align:center;background:var(--fyll);height:34px;font-variant-numeric:tabular-nums}.typ .ra{width:52px;text-align:right}.typ label{display:flex;gap:6px;align-items:center;color:var(--svag);font-size:13px}.typ .kryss{flex:none}
+.kortf{flex:none!important;width:104px;text-align:right;background:var(--fyll)!important;border-radius:8px;height:34px!important;padding:0 10px}
+.krock{display:flex;gap:4px 16px;padding:11px 16px;flex-wrap:wrap;position:relative}.krock+.krock::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--linje)}.krock b{font-weight:600}.krock small{display:block;color:var(--svag);font-size:14px}.krock span:last-child{margin-left:auto;text-align:right}.krock .arb{font-weight:600}.krock .led{color:var(--svag)}
+/* regler och webbversion */
+.regel p{margin:0;padding:12px 16px;position:relative;color:var(--svag)}.regel p b{display:block;color:var(--text);font-weight:600}.regel p+p::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--linje)}
+.kallor a,.lankk{color:var(--tint);font-weight:500}.lankk{text-decoration:underline;text-underline-offset:3px}.lank{display:grid;place-items:center;text-decoration:none}
+.webb .bara-dator,html:not(.webb) .bara-webb,.ios .bara-annan,html:not(.ios) .bara-ios{display:none!important}
+.fot p{margin:4px 10px;font-size:13px;color:var(--svag)}
+.tips{display:block;width:100%;max-width:860px;text-align:left;background:var(--grupp);border-radius:14px;padding:12px 16px;margin:0 0 22px}.tips b{font-weight:600;color:var(--tint)}.tips small{display:block;color:var(--svag);font-size:14px}
+/* prenumeration */
+.info.lugn{font-size:15px;margin:0 4px 14px;line-height:1.45}
+.steg{list-style:none;counter-reset:s;margin:0;padding:0}.steg li{counter-increment:s;position:relative;padding:0 0 16px 40px}
+.steg li::before{content:counter(s);position:absolute;left:2px;top:-2px;width:26px;height:26px;border-radius:50%;background:var(--fyll);display:grid;place-items:center;font-weight:600;font-size:14px}
+.steg p{margin:3px 0 0;color:var(--svag);font-size:14px}.steg a{color:var(--tint);white-space:nowrap}.steg .k{margin-top:8px}
+.qr{display:flex;gap:18px;align-items:center;margin-bottom:12px}.qr img{border-radius:14px;background:#fff;flex:none}.qr p{margin:2px 0 12px;color:var(--svag);font-size:14px}.qr b{font-size:17px}
+.appar a{display:block;position:relative;padding:10px 36px 10px 16px;color:inherit;text-decoration:none}.appar a::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid var(--svag);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
+#pVilken button{flex:1}
+/* blad och bubbla */
+dialog{border:0;padding:0;color:var(--text);background:var(--grupp);border-radius:22px;box-shadow:var(--skugga);width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.32)}
+@media(prefers-color-scheme:light){dialog{background:#f2f2f7}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:in .26s cubic-bezier(.2,.9,.3,1)}@keyframes in{from{opacity:0;transform:scale(.96)}}.vaxel::after{transition:transform .2s}.vaxel{transition:background .2s}}
+.bh{display:flex;align-items:center;padding:18px 20px 12px}.bh h2{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:0;flex:1}
+.kryss{width:30px;height:30px;border-radius:50%;background:var(--fyll);display:grid;place-items:center;color:var(--svag)}.kryss svg{width:12px}
+.bk{padding:0 20px 20px}.bk h3{font-size:14px;font-weight:600;color:var(--svag);margin:18px 0 7px 4px}
+.k{background:var(--kort);border-radius:14px;overflow:hidden}
+.k>label,.k>.r{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:46px;cursor:pointer;position:relative}
+.k>*+*::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--linje)}
+.k label>span{flex:1}.k small{display:block;color:var(--svag);font-size:13px}
+.k input[type=radio]{appearance:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--svag);margin:0;flex:none}
+.k input[type=radio]:checked{border:7px solid var(--tint)}
+.vaxel{appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fyll);margin:0;position:relative;cursor:pointer;flex:none}
+.vaxel::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.vaxel:checked{background:var(--pa)}.vaxel:checked::after{transform:translateX(20px)}
+.k input[type=text],.k input[type=password]{flex:1;min-width:0;border:0;background:none;height:28px;outline-offset:4px}
+.bred{display:block;width:100%;min-height:48px;border-radius:14px;font-size:17px;font-weight:600;margin-top:12px}
+.info{color:var(--svag);font-size:13px;margin:10px 4px 0;min-height:18px}
+progress{appearance:none;width:100%;height:6px;border:0;border-radius:3px;overflow:hidden;background:var(--fyll);margin:14px 0 2px}progress::-webkit-progress-bar{background:var(--fyll)}progress::-webkit-progress-value{background:var(--tint)}
+.pop{position:fixed;z-index:20;width:290px;background:var(--kort);border-radius:16px;box-shadow:var(--skugga);padding:14px 16px}
+.pop div+div{border-top:.5px solid var(--linje);margin-top:10px;padding-top:10px}.pop b{display:block;font-size:17px;letter-spacing:-.01em}.pop small{display:block;color:var(--svag);font-size:13px;margin-top:3px}
+@media(prefers-color-scheme:light){.pop{background:#fff}}
+#meny{display:none}
+@media(max-width:820px){body{grid-template-columns:1fr}#sido{position:fixed;inset:0 auto 0 0;width:290px;z-index:10;transform:translateX(-105%);visibility:hidden;background:var(--grupp);transition:transform .25s,visibility .25s}#sido.oppen{transform:none;visibility:visible;box-shadow:var(--skugga)}#meny{display:block}
+.verktyg{flex-wrap:wrap;padding:10px 16px}.inre{padding:10px 16px 60px}h1{font-size:34px}.mellan{display:none}.seg{order:5;width:100%}.seg button{flex:1;padding:0 6px}#lasar{margin-left:auto}}
+@media(max-width:820px){html,body{height:100dvh}#oppnaPren,#oppnaExport{display:none}#yta{position:relative}.verktyg{padding-top:calc(10px + env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}.inre{padding-bottom:calc(60px + env(safe-area-inset-bottom))}#sido{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);width:min(320px,88vw)}
+input,select,textarea{font-size:16px!important}.knapp,.valj{min-height:40px}.steg2 button{min-width:44px;min-height:44px}#lista button{min-height:44px}.meny button{min-height:44px}.filter button,.kp .atg button,.passval button,.pensel button{min-height:40px;border-radius:20px}.kryss{width:36px;height:36px}
+dialog{width:100vw!important;max-width:none;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:calc(94dvh - env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}.typ{gap:6px;padding:8px 8px 8px 12px}.typ .b{width:40px}.typ input.tid{width:62px;padding:0 4px}.toast{bottom:calc(20px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);white-space:normal}}
+@media(max-width:820px) and (prefers-reduced-motion:no-preference){dialog[open]{animation:upp .28s cubic-bezier(.2,.9,.3,1)}@keyframes upp{from{transform:translateY(40%);opacity:.4}}}
+</style></head><body>
+<aside id="sido" aria-label="Kommuner"><h2 id="sidoRub">Kommuner</h2>
+<div class="sok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14 14"/></svg><input id="kommun" type="search" placeholder="Sök" aria-label="Sök kommun" autocomplete="off" spellcheck="false"></div>
+<ul id="lista"></ul>
+<div class="fot bara-webb"><p id="webbfot"></p></div><div class="fot bara-dator"><button id="oppnaHamta"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 10a6.5 6.5 0 1 1-2-4.7M16.5 2.5v3.3h-3.3"/></svg><span>Uppdatera lov<small id="fotstatus">Kontrollerar LLM</small></span></button></div></aside>
+<div id="yta"><div class="verktyg">
+<button class="knapp" id="meny">Kommuner</button>
+<div class="seg" role="group" aria-label="Visning"><button data-v="klam">Planera</button><button data-v="kal">Kalender</button></div>
+<span class="mellan"></span><select id="lasar" class="valj" aria-label="Läsår"></select><button class="knapp" id="oppnaMer" aria-haspopup="menu" aria-expanded="false">Mer</button><button class="knapp" id="oppnaPren">Prenumerera</button><button class="knapp p" id="oppnaExport">Ladda ner</button></div>
+<main class="inre">
+<div id="en"><h1 id="rubrik"></h1><p id="nasta"></p>
+<div class="filter" id="val" role="group" aria-label="Visa"></div>
+<details class="varn" id="varn" hidden><summary><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 18 17H2zM10 8.5v3.8M10 14.6v.1"/></svg><span id="varnrub"></span></summary><ul id="varnlista"></ul></details>
+<div id="vy"></div><p class="dam" id="kalla"></p></div>
+<div id="klam" hidden><h1 id="kRub"></h1><p class="under" id="kSum"></p>
+<p class="knappar" id="kHuvud"><button class="knapp p stor" id="kKop">Skriv ansökan</button><button class="knapp stor" id="kIcs">Lägg i kalendern</button></p>
+<div class="styr"><div class="steg2" role="group" aria-label="Semesterdagar"><button id="kMin" aria-label="Färre semesterdagar">−</button><output id="kN" aria-live="polite"></output><button id="kPlus" aria-label="Fler semesterdagar">+</button></div>
+<div class="filter" id="kVal"><button data-o="barn">Bara när barnen är lediga</button></div><select id="kMinst" class="valj" aria-label="Kortaste ledighet"><option value="4">Minst 4 dagar i rad</option><option value="7">Minst 7 dagar i rad</option><option value="10">Minst 10 dagar i rad</option><option value="14">Minst 14 dagar i rad</option></select><button class="knapp" id="kEgna">Egna dagar</button><button class="knapp" id="kSkift">Jag arbetar skift</button></div>
+<button class="tips bara-webb" id="hemTips" hidden><b>Lägg Lovkalender på hemskärmen</b><small>Då sparas ditt schema säkrare och sidan fungerar utan nät.</small></button><div id="kPlan"></div><p class="dam" id="kText"></p>
+<details class="mer" id="kChD"><summary id="kChR">Fler chanser</summary><div id="kChans"></div></details>
+<details class="mer"><summary>Så räknas det</summary><p class="dam" id="kHurS" hidden></p><p class="dam" id="kHur">Planen gäller från i dag till och med juli, för den som arbetar måndag till fredag. En semesterdag föreslås bara om den ger mer än en extra ledig dag. Midsommarafton, julafton och nyårsafton är inte semesterdagar enligt semesterlagen, men kollektivavtal kan säga annat.</p><p class="filter" id="kVal2"><button data-o="aftnar">Jag är ledig på aftnar</button></p>
+<p class="forkl"><span><i class="c sem">1</i><span id="kFs">Semesterdag</span></span><span><i class="c rod">1</i>Röd dag eller afton</span><span><i class="c helg">1</i>Helg</span><span><i class="c skola">1</i>Barnen har skola</span></p></details></div>
+<div id="alla" hidden><h1>Alla kommuner</h1><p class="dam" id="allaInfo"></p><p><select id="allaVad" class="valj" aria-label="Visa"><option value="lov">Lovveckor</option><option value="klam">Klämdagspotential</option></select> <select id="lan" class="valj" aria-label="Län"><option value="">Alla län</option></select></p>
+<div class="rulla"><table class="tabell"><thead id="allaHuvud"></thead><tbody id="allaRader"></tbody></table></div></div>
+</main></div>
+
+<dialog id="export" aria-labelledby="exr"><div class="bh"><h2 id="exr">Ladda ner kalender</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk">
+<div class="k" role="radiogroup" aria-label="Filtyp">
+<label><span>Kalenderfil<small>.ics för Apple Kalender, Outlook, Google Kalender och Home Assistant</small></span><input type="radio" name="fmt" value="ics" checked></label>
+<label><span>Google Kalender<small>.csv i Googles importformat</small></span><input type="radio" name="fmt" value="google"></label>
+<label><span>Excel<small>.csv med veckor, antal dagar och anmärkningar</small></span><input type="radio" name="fmt" value="excel"></label></div>
+<h3>Innehåll</h3><div class="k" id="exval"></div>
+<div class="k" style="margin-top:12px"><label><span>Ta med nästa läsår<small id="extva"></small></span><input type="checkbox" class="vaxel" id="tva"></label></div>
+<p class="info" id="exinfo" role="status"></p><button class="knapp p bred" id="ladda">Ladda ner</button></div></dialog>
+
+<dialog id="hamta" aria-labelledby="har"><div class="bh"><h2 id="har">Uppdatera lov</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk">
+<p class="info" style="margin-top:0">Kräver en egen LLM på datorn, till exempel llama-server. Den läser kommunens sida. Ett datum visas bara om det också står i källtexten. <span id="llmstatus"></span></p>
+<button class="knapp p bred" id="hEn"></button><button class="knapp bred" id="hSak">Hämta alla som saknas</button>
+<div id="jobb" hidden><progress id="prog" max="1" value="0" aria-label="Hämtning"></progress></div><p class="info" id="jobbtext" role="status"></p><button class="knapp bred" id="hStopp" hidden>Stoppa</button>
+<h3>Sidan med läsårstider</h3><div class="k"><div class="r"><input type="text" id="url" placeholder="https://" aria-label="Sidan med läsårstider"><button class="knapp" id="hUrl">Läs sidan</button></div></div>
+<h3>LLM-adress</h3><div class="k"><div class="r"><input type="text" id="llm" aria-label="LLM-adress"><button class="knapp" id="sLlm">Spara</button></div></div></div></dialog>
+<dialog id="ans" aria-labelledby="ansr"><div class="bh"><h2 id="ansr">Semesteransökan</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk">
+<div class="seg" id="ansVad" role="group" aria-label="Omfattning"><button data-a="en"></button><button data-a="hela">Hela planen</button></div>
+<textarea id="ansText" rows="13" aria-label="Text till ansökan" spellcheck="false"></textarea>
+<button class="knapp p bred" id="ansKop">Kopiera</button><button class="knapp bred" id="ansMejl">Öppna i e-post</button><button class="knapp bred" id="ansSokt">Markera som sökt</button>
+<p class="info" id="ansInfo" role="status"></p></div></dialog>
+<dialog id="egna" aria-labelledby="egr"><div class="bh"><h2 id="egr">Egna dagar</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk">
+<div class="seg" id="egVad" role="group" aria-label="Sort"><button data-e="sokt">Jag ska vara ledig</button><button data-e="bort">Jag måste arbeta</button></div>
+<div class="k" style="margin-top:12px"><label><span>Från</span><input type="date" id="egFran"></label><label><span>Till</span><input type="date" id="egTill"></label></div>
+<button class="knapp p bred" id="egLagg">Lägg till</button><p class="info" id="egInfo" role="status"></p><div id="egLista"></div></div></dialog>
+<dialog id="skift" aria-labelledby="skr"><div class="bh"><h2 id="skr">Skiftschema</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk">
+<p class="info lugn"><span class="bara-dator">Schemat sparas bara på den här datorn. Det följer aldrig med när du delar eller prenumererar på loven.</span><span class="bara-webb">Schemat sparas bara här i din telefon eller webbläsare. Ingen annan kan se det.</span></p>
+<div class="k"><label><span>Jag arbetar skift</span><input type="checkbox" class="vaxel" id="sPa"></label><label><span>Yrke</span><select id="sYrke" class="valj"><option value="polis">Polis</option><option value="radd">Räddningstjänst</option><option value="ambulans">Ambulans</option><option value="larm">Larmoperatör</option><option value="annat">Annat skiftarbete</option></select></label></div>
+<div id="sAllt"><h3>Arbetstider</h3><div class="k" id="sTyper"></div><button class="knapp" id="sNy" style="margin-top:8px">Lägg till pass</button>
+<h3>Schema</h3><div class="seg" id="sVad" role="group" aria-label="Sätt att lägga in schemat"><button data-s="rull">Rullande</button><button data-s="dag">Dag för dag</button><button data-s="fil">Från fil</button></div>
+<div id="sRull"><div class="rullh"><div class="steg2" role="group" aria-label="Antal veckor"><button id="sMin" aria-label="Färre veckor">−</button><output id="sV" aria-live="polite"></output><button id="sPlus" aria-label="Fler veckor">+</button></div><label>Den här veckan är <select id="sNu" class="valj"></select></label></div>
+<p class="info">Välj ett pass och tryck på dagarna.</p><div class="pensel" id="sPensel" role="group" aria-label="Pass att lägga in"></div><div class="rulla"><table class="cykel" id="sCykel"></table></div></div>
+<div id="sDag"><p class="info lugn" style="margin-top:12px">Tryck på en dag i kalendern och välj pass. Det går också att ändra enstaka dagar i ett rullande schema så.</p><button class="knapp p bred" id="sKal">Öppna kalendern</button><button class="knapp bred" id="sTom">Ta bort enstaka dagar</button></div>
+<div id="sFil"><p class="info lugn" style="margin-top:12px">Kalenderfil (.ics) är säkrast. Excel, CSV och PDF fungerar om varje rad har ett datum och en arbetstid.</p><input type="file" id="sVal" accept=".ics,.xlsx,.csv,.txt,.pdf" hidden><button class="knapp p bred" id="sOppna">Välj fil</button><div id="sFunna"></div></div>
+<h3>Semester</h3><div class="k"><label><span>Räknas i</span><select id="sEnhet" class="valj"><option value="dagar">Dagar</option><option value="timmar">Timmar</option></select></label><label id="sSnR"><span>Pass per vecka i snitt<small id="sSnI"></small></span><input type="text" inputmode="decimal" id="sSnitt" class="kortf" placeholder="Räknas ut"></label></div><p class="info" id="sRegel"></p>
+<button class="knapp bred" id="sIcs">Ladda ner schemat som kalenderfil</button></div>
+<p class="info" id="sInfo" role="status"></p><button class="knapp p bred" id="sKlar">Klar</button></div></dialog>
+<dialog id="regler" aria-labelledby="reglerr"><div class="bh"><h2 id="reglerr">Regler och rättigheter</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk"><p class="info lugn">En förenklad genomgång av lagarna, läst den 27 december 2026. Kollektivavtal kan ge andra regler. Fråga facket eller arbetsgivaren om något är viktigt för dig.</p>
+<div id="rSchema"></div><div id="rFrist"></div>
+<h3>Semester</h3><div class="k regel"><p><b>Minst 25 dagar om året</b>Den som börjar efter den 31 augusti har rätt till 5 dagar det semesteråret.</p><p><b>Fyra veckor i sommar</b>Du har rätt till fyra veckor i följd under juni till augusti, om inget annat är avtalat.</p><p><b>Besked två månader före</b>Kommer ni inte överens bestämmer arbetsgivaren, men ska säga till minst två månader i förväg. Finns särskilda skäl kan beskedet komma senare, om möjligt minst en månad före.</p><p><b>Sjuk på semestern</b>Säg till direkt, så räknas sjukdagarna inte som semester.</p><p><b>Spara dagar</b>Har du fler än 20 betalda dagar kan du spara resten, normalt i högst fem år. Vill du ta ut sparade dagar för sig ska du säga till minst två månader före.</p><p><b>För dig som arbetar helger</b>Vid minst 5 semesterdagar har du rätt till ledig helg före eller efter. Vid minst 19 dagar gäller det både före och efter, om inga särskilda skäl talar emot.</p></div>
+<h3>Vila och schema</h3><div class="k regel"><p><b>11 timmars vila per dygn</b>Vilan ska vara i ett sträck. Kollektivavtal kan ge undantag, oftast mot extra vila.</p><p><b>36 timmars vila per vecka</b>Den ska om möjligt ligga på helgen.</p><p><b>Högst 48 timmar i snitt per vecka</b>Räknat över högst fyra månader. Kollektivavtal kan ge längre tid att räkna på.</p><p><b>Schemaändring två veckor före</b>Kortare varsel är tillåtet om något oförutsett händer eller om arbetet kräver det.</p></div>
+<h3>Föräldraledighet på loven</h3><div class="k regel"><p><b>Ledig när du får hel föräldrapenning</b>Den rätten gäller även när barnet är äldre än 18 månader.</p><p><b>Anmäl minst två månader före</b>Går inte det, så snart som möjligt. Du får dela upp ledigheten på högst tre perioder per år.</p></div>
+<h3>Avtal för blåljus</h3><div class="k regel"><p><b>Kommunal räddningstjänst</b>Pass på upp till 20 timmar är tillåtna när verksamheten kräver det. Upp till 24 timmar kräver dispens.</p><p><b>Ambulans i region och kommun</b>Avtalet anger 11 timmars dygnsvila. I undantagsfall kan den kortas till 9 timmar mot extra vila. Schemat ska komma minst 14 dagar innan det börjar gälla.</p><p><b>Semester enligt kommunernas och regionernas avtal</b>25 dagar, 31 från det år du fyller 40 och 32 från det år du fyller 50. En helgdag måndag till fredag drar ingen semesterdag om du är ledig minst en vecka.</p><p><b>Polis</b>Lagens regler om 11 timmars dygnsvila gäller inte arbete som är särskilt för polisen. Där styr polisens eget avtal.</p></div>
+<h3>Källor</h3><p class="info kallor"><a target="_blank" rel="noopener noreferrer" href="https://www.riksdagen.se/sv/dokument-lagar/dokument/_sfs-1977-480">Semesterlagen</a>, <a target="_blank" rel="noopener noreferrer" href="https://data.riksdagen.se/dokument/sfs-1982-673.html">Arbetstidslagen</a>, <a target="_blank" rel="noopener noreferrer" href="https://data.riksdagen.se/dokument/sfs-1995-584.html">Föräldraledighetslagen</a>, <a target="_blank" rel="noopener noreferrer" href="https://skr.se/download/18.4c5d386919996f3b21151e81/1759306535392/Allmanna-Bestammelser-AB-25-i-lydelse-2025-04-01.pdf">Allmänna bestämmelser, AB 25</a>, <a target="_blank" rel="noopener noreferrer" href="https://www.kommunal.se/nyhet/nya-regler-dygnsvila-pa-bilaga-r-och-j">Kommunal om räddningstjänstens vila</a>.</p></div></dialog>
+<dialog id="kopia" aria-labelledby="kopiar"><div class="bh"><h2 id="kopiar">Säkerhetskopia</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk"><p class="info lugn">Filen innehåller din kommun, din plan och ditt skiftschema. Du kan också använda den för att flytta allt mellan datorn och telefonen. Dela den bara med någon som får se ditt schema.</p>
+<button class="knapp p bred" id="kpSpara">Spara en kopia</button><button class="knapp bred" id="kpLas">Läs in en kopia</button><input type="file" id="kpFil" accept=".json,application/json" hidden><p class="info" id="kpInfo" role="status"></p></div></dialog>
+<dialog id="hem" aria-labelledby="hemr"><div class="bh"><h2 id="hemr">Lägg på hemskärmen</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk"><div class="bara-ios"><ol class="steg"><li><b>Tryck på Dela i Safari</b><p>Symbolen är en ruta med en pil uppåt.</p></li><li><b>Välj Lägg till på hemskärmen</b></li><li><b>Öppna Lovkalender från hemskärmen</b><p>Lägg in schemat där. Safari och hemskärmen sparar var för sig.</p></li></ol></div>
+<div class="bara-annan"><p class="info lugn">Öppna webbläsarens meny och välj Installera app eller Lägg till på startskärmen.</p><button class="knapp p bred" id="hInst" hidden>Installera</button></div>
+<p class="info">Safari kan radera det du har sparat om du inte öppnar sidan på en vecka. Det gäller inte när den ligger på hemskärmen.</p></div></dialog>
+<div class="meny" id="mer" role="menu" hidden><button role="menuitem" data-m="lista">Lista över lediga dagar</button><button role="menuitem" data-m="alla">Jämför kommuner</button><button role="menuitem" data-m="potential">Jämför klämdagar</button><hr><button role="menuitem" data-m="skift">Skiftschema</button><button role="menuitem" data-m="regler">Regler och rättigheter</button><hr><button role="menuitem" data-m="ladda">Ladda ner loven</button><button role="menuitem" data-m="pren">Prenumerera på loven</button><button role="menuitem" data-m="webb" class="bara-dator">Dela mobilversionen</button><button role="menuitem" data-m="hamta" class="bara-dator">Uppdatera lov</button><hr><button role="menuitem" data-m="hem" class="bara-webb">Lägg på hemskärmen</button><button role="menuitem" data-m="kopia">Säkerhetskopia</button></div>
+<div class="toast" id="toast" role="status" hidden><span></span><button>Ångra</button></div>
+<dialog id="pren" aria-labelledby="prr"><div class="bh"><h2 id="prr">Prenumerera</h2><button class="kryss" data-stang aria-label="Stäng"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button></div><div class="bk">
+<div id="pW" hidden><div id="pWja"><p class="info lugn" id="pWtext"></p><a class="knapp p bred lank" id="pWoppna">Prenumerera</a><button class="knapp bred" id="pWkop">Kopiera länken</button></div><div id="pWnej"><p class="info lugn">Den här kommunen går inte att prenumerera på än. Du kan ladda ner loven som en kalenderfil i stället.</p><button class="knapp p bred" id="pWladda">Ladda ner loven</button></div></div>
+<div id="pA"><p class="info lugn">Kalendern läggs på ditt GitHub-konto. Sedan hämtar telefonen och datorn ändringar själva, även när den här datorn är av. Det tar några minuter att ställa in, en gång.</p>
+<ol class="steg"><li><b>Skapa ett publikt repo</b><p>Namnet är ifyllt. Lägg inte till några filer. <a target="_blank" rel="noopener noreferrer" href="https://github.com/new?name=lovkalender&visibility=public">Öppna GitHub</a></p></li>
+<li><b>Skapa en nyckel</b><p>Välj Only select repositories och sedan lovkalender. Rättigheten är ifylld. <a target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=Lovkalender&description=Publicerar+lovkalendrar&expires_in=366&contents=write">Öppna nyckelsidan</a></p></li>
+<li><b>Klistra in här</b><div class="k"><div class="r"><input type="text" id="pRepo" placeholder="ditt-namn/lovkalender" aria-label="Repo" autocomplete="off" spellcheck="false"></div><div class="r"><input type="password" id="pNyckel" placeholder="Nyckel, börjar med github_pat_" aria-label="GitHub-nyckel" autocomplete="off"></div></div><p>Nyckeln krypteras av Windows och lämnar bara datorn till GitHub.</p></li></ol>
+<button class="knapp p bred" id="pAnslut">Anslut</button></div>
+<div id="pB"><p class="info lugn">Kalendern är uppladdad. Nu ska den bara slås på.</p><ol class="steg"><li><b>Slå på GitHub Pages</b><p>Under Branch väljer du main och trycker Save. <a target="_blank" rel="noopener noreferrer" id="pSidor">Öppna inställningen</a></p></li><li><b>Vänta någon minut</b><p>Tryck sedan på Kontrollera.</p></li></ol><button class="knapp p bred" id="pTesta">Kontrollera</button></div>
+<div id="pC"><div class="k"><label><span id="pNamn"></span><input type="checkbox" class="vaxel" id="pPa"></label><label><span>Röda dagar<small>Egen kalender, så att de inte dubbleras</small></span><input type="checkbox" class="vaxel" id="pRoda"></label></div>
+<h3>Mobilversion</h3><div class="k"><label><span>Publicera för alla<small>En öppen sida med lov och röda dagar. Ditt schema och din plan följer aldrig med.</small></span><input type="checkbox" class="vaxel" id="pWebb"></label></div><div id="pWebbL" class="qr" style="margin-top:12px"><img id="pWqr" alt="QR-kod till mobilversionen" width="148" height="148"><div><b>Öppna i telefonen</b><p>Rikta kameran mot koden, eller skicka länken.</p><button class="knapp" id="pWk">Kopiera länken</button></div></div><h3>Prenumerera i kalendern</h3>
+<div id="pLank"><div class="seg" id="pVilken" role="group" aria-label="Kalender" style="margin:16px 0 12px"><button data-l="kod" aria-pressed="true"></button><button data-l="roda" aria-pressed="false">Röda dagar</button></div>
+<div class="qr"><img id="pQr" alt="QR-kod till kalendern" width="148" height="148"><div><b>iPhone</b><p>Rikta kameran mot koden och välj Prenumerera.</p><button class="knapp" id="pKopiera">Kopiera länken</button></div></div>
+<div class="k appar"><a target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/r/settings/addbyurl">Google Kalender<small>Klistra in länken under Från webbadress</small></a><a target="_blank" rel="noopener noreferrer" href="https://outlook.live.com/calendar/0/addcalendar">Outlook<small>Klistra in länken under Prenumerera från webben</small></a><a target="_blank" rel="noopener noreferrer" href="https://my.home-assistant.io/redirect/config_flow_start?domain=remote_calendar">Home Assistant<small>Klistra in länken i Remote calendar</small></a></div></div>
+<h3>Innehåll i kommunens kalender</h3><div class="k" id="pVal"></div>
+<div class="k" style="margin-top:12px"><label><span>Läs om varje vecka<small>Startar dolt med Windows och läser när LLM:en är igång</small></span><input type="checkbox" class="vaxel" id="pAuto"></label></div>
+<button class="knapp bred" id="pFran">Koppla från GitHub</button></div>
+<p class="info" id="pInfo" role="status"></p></div></dialog>
+<div class="pop" id="pop" role="dialog" aria-label="Detaljer" hidden></div>
+<script>
+const $=i=>document.getElementById(i),QA=s=>document.querySelectorAll(s);
+const NAMN={hoststart:'Skolstart',hostslut:'Höstterminens slut',varstart:'Vårterminens start',varslut:'Skolavslutning',hostlov:'Höstlov',jullov:'Jullov',sportlov:'Sportlov',pasklov:'Påsklov',lovdag:'Lovdag',studiedag:'Studiedag',sommarlov:'Sommarlov'};
+const LOV=['hostlov','jullov','sportlov','pasklov','sommarlov'],STUD=['lovdag','studiedag'];
+const GRUPP=[['rod','Röda dagar','--rod'],['lov','Skollov','--lov'],['stud','Lovdagar och studiedagar','--stud'],['afton','Aftnar','--svag']];
+let K=[],alla={},vald,y0,ar0,vis='klam',roda=[],pa={rod:true,lov:true,stud:true,afton:true},ex={rod:true,lov:true,stud:true,afton:false};
+const KRYSS='<svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg>';
+const D=s=>new Date(s+'T12:00:00'),S=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const idag=S(new Date()),plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return S(d)},dagar=(a,b)=>Math.round((D(b)-D(a))/864e5);
+const vecka=s=>{const d=D(s);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const f=new Date(d.getFullYear(),0,4,12);return 1+Math.round(((d-f)/864e5-3+(f.getDay()+6)%7)/7)};
+const fm=(s,o)=>D(s).toLocaleDateString('sv-SE',o);
+const span=(a,b)=>a===b?fm(a,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):(a.slice(0,7)===b.slice(0,7)?fm(a,{day:'numeric'}):fm(a,{day:'numeric',month:'long',...(a.slice(0,4)!==b.slice(0,4)?{year:'numeric'}:{})}))+' – '+fm(b,{day:'numeric',month:'long',year:'numeric'});
+const veckor=(a,b)=>{const x=vecka(a),y=vecka(b);return x===y?'vecka '+x:'vecka '+x+'–'+y};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const post=async(u,b)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Lovkalender':'1'},body:JSON.stringify(b||{})});const j=await r.json();if(!r.ok)throw Error(j.fel||'fel');return j};
+const WEBB=!!window.WEBB;document.documentElement.classList.toggle('webb',WEBB);
+const laddaNer=u=>{if(WEBB)return WEBB_LADDA(u);const a=el('a');a.href=u;a.download='';document.body.append(a);a.click();a.remove()};
+const SPARAD=WEBB?'Filen är sparad. Öppna den för att lägga in den i kalendern.':'Filen sparas i Hämtade filer.';
+const get=async u=>(await fetch(u)).json(),kn=()=>K.find(k=>k.kod===vald);
+const F=()=>y0+'-08-01',T=()=>(y0+1)+'-07-31',inom=p=>p.start<=T()&&p.slut>=F(),prel=p=>p&&(p.status==='vecka'||/preliminärt/.test(p.not||''));
+function handelser(){const v=alla[vald]||{poster:[]},h=[];
+ for(const r of roda){const k=r.rod?'rod':'afton';if(r.datum>=F()&&r.datum<=T()&&pa[k])h.push({a:r.datum,b:r.datum,n:r.namn,k})}
+ for(const p of v.poster.filter(inom)){const k=LOV.includes(p.typ)?'lov':STUD.includes(p.typ)?'stud':0;if(k&&pa[k])h.push({a:p.start,b:p.slut,n:NAMN[p.typ],k,p})}
+ return h.sort((x,y)=>x.a<y.a?-1:x.a>y.a?1:0)}
+function ritaSido(){const q=$('kommun').value.trim().toLowerCase(),u=$('lista');u.textContent='';
+ const t=K.filter(k=>k.namn.toLowerCase().includes(q)||q&&k.lan.toLowerCase().includes(q)).sort((a,b)=>(q?(b.namn.toLowerCase().startsWith(q)-a.namn.toLowerCase().startsWith(q)):0)||a.namn.localeCompare(b.namn,'sv'));
+ for(const k of t){const l=el('li'),b=el('button');b.append(el('span','',k.namn));const n=(alla[k.kod]||{}).niva;if(n==='osaker'||n==='vecka'||n==='saknas')b.append(el('small','',{osaker:'Kolla',vecka:'Preliminärt',saknas:'Saknas'}[n]));if(k.kod===vald)b.setAttribute('aria-current','true');b.onclick=()=>{$('sido').classList.remove('oppen');if(vis==='alla')vis='klam';valj(k.kod)};l.append(b);u.append(l)}
+ if(!t.length)u.append(el('li','tom','Ingen kommun matchar sökningen.'));return t}
+function ritaEn(){const v=alla[vald]||{poster:[]},k=kn();$('rubrik').textContent=k.namn;if(document.activeElement!==$('url'))$('url').value=v.url||'';$('hEn').textContent='Hämta '+k.namn;
+ const h=handelser(),nx=h.filter(x=>x.b>=idag&&x.k!=='afton').sort((a,b)=>(a.a<=idag&&a.k==='lov'?0:1)-(b.a<=idag&&b.k==='lov'?0:1))[0],n=$('nasta');n.textContent='';
+ if(nx){n.append(el('b','',nx.n));const kv=dagar(idag,nx.b),om=dagar(idag,nx.a);n.append(nx.a<=idag?(kv?', '+kv+(kv===1?' dag':' dagar')+' kvar':' i dag'):' om '+om+(om===1?' dag':' dagar')+', '+span(nx.a,nx.b))}else n.textContent='Inga fler lediga dagar det här läsåret';
+ const q=$('kalla');q.textContent='';
+ if(v.metod==='llm')q.append('Läst av en LLM '+fm(v.hamtad,{day:'numeric',month:'long',year:'numeric'})+' och kontrollerad mot källtexten'+(v.jamford?' och Skolporten':'')+'. ');
+ else if(v.metod==='seed')q.append('Inlagt från kommunens uppgifter i sökträffar '+v.hamtad+'. ');
+ else if(v.metod==='skolporten')q.append('Preliminära veckor från Skolportens sammanställning. ');
+ if(v.url){const a=el('a','','Öppna källan');a.href=v.url;a.target='_blank';a.rel='noopener noreferrer';q.append(a,'. ')}
+ q.append('Gäller kommunala grundskolor. Friskolor och enskilda skolors studiedagar kan avvika.');
+ const w=[];if(v.fel)w.push('Senaste hämtningen misslyckades: '+v.fel+'.');if(!v.poster.some(p=>inom(p)&&LOV.includes(p.typ)&&p.status!=='harlett'))w.push('Skollov saknas för det här läsåret. Bara röda dagar visas.');
+ for(const x of v.varningar||[])w.push(x);for(const p of v.poster.filter(inom))if(p.status==='osaker')w.push(NAMN[p.typ]+' '+span(p.start,p.slut)+': '+p.not);
+ $('varn').hidden=!w.length;$('varnrub').textContent=w.length===1?'En uppgift att kontrollera':w.length+' uppgifter att kontrollera';const u=$('varnlista');u.textContent='';w.forEach(x=>u.append(el('li','',x)));
+ const vy=$('vy');vy.textContent='';vis==='lista'?ritaLista(vy,h):ritaKal(vy,h)}
+function ritaLista(vy,h){let m='',g;for(const x of h){const s=x.a<F()?F():x.a,mm=s.slice(0,7);if(mm!==m){m=mm;const b=el('section','lm');b.append(el('h2','',fm(s,{month:'long',year:'numeric'})));g=el('div','grupp');b.append(g);vy.append(b)}
+  const r=el('button','post'+(x.b<idag?' forbi':'')),d=el('span','d');r.style.setProperty('--c','var('+GRUPP.find(q=>q[0]===x.k)[2]+')');d.append(el('b','',D(x.a).getDate()),el('small','',fm(x.a,{weekday:'short'})));
+  const t=el('span','t');t.append(el('b','',x.n),el('small','',(x.a===x.b?fm(x.a,{day:'numeric',month:'long'}):span(x.a,x.b))+', '+veckor(x.a,x.b)+(prel(x.p)?', preliminärt':'')));const n=dagar(x.a,x.b)+1;r.append(d,el('span','s'),t,el('span','e',n>1?n+' dagar':x.k==='afton'?'Ej röd dag':''));r.onclick=e=>bubbla(r,[x]);g.append(r)}
+ if(!h.length)vy.append(el('p','dam','Välj minst en sort ovan för att se lediga dagar.'))}
+function ritaKal(vy,h){const skp=skPa()?sk.pass||{}:null,m=el('div','man'+(skp?' sk':''));for(let i=0;i<12;i++){const y=y0+(i>4?1:0),mo=(7+i)%12,box=el('section',idag.slice(0,7)===y+'-'+String(mo+1).padStart(2,'0')?'nu':'');box.append(el('h2','',new Date(y,mo,1).toLocaleDateString('sv-SE',{month:'long',year:'numeric'})));
+ const t=el('table');t.innerHTML='<thead><tr><th><span aria-label="Vecka"></span><th>M<th>T<th>O<th>T<th>F<th>L<th>S</tr></thead>';const b=el('tbody');let d=S(new Date(y,mo,1,12));d=plus(d,-((D(d).getDay()+6)%7));
+ do{const r=el('tr');r.append(el('td','v',vecka(d)));for(let j=0;j<7;j++){const c=el('td');if(D(d).getMonth()===mo){const nr=D(d).getDate(),dag=d,tr=h.filter(x=>x.a<=d&&d<=x.b);if(j>4)c.classList.add('hg');if(d===idag)c.classList.add('idag');
+  if(tr.length){const p=tr.find(x=>x.k==='lov')||tr.find(x=>x.k==='stud');for(const x of tr)if(x.k==='rod'||x.k==='afton')c.classList.add(x.k);
+   if(p){c.classList.add(p.k);if(j===0||nr===1||d===p.a)c.classList.add('st');if(j===6||D(plus(d,1)).getMonth()!==mo||d===p.b)c.classList.add('sl');if(prel(p.p)&&p.k==='lov')c.classList.add('prel')}
+   const k=el('button');k.append(el('span','',nr));k.title=tr.map(x=>x.n).join(', ');k.setAttribute('aria-label',fm(d,{day:'numeric',month:'long'})+', '+k.title);k.onclick=()=>bubbla(k,tr,dag);if(skp)k.append(skBok(dag,skp));c.append(k)}
+  else if(skp){const k=el('button');k.append(el('span','',nr),skBok(dag,skp));k.setAttribute('aria-label',fm(d,{day:'numeric',month:'long'})+', '+(skp[dag]?typ(skp[dag]).namn:'ledig'));k.onclick=()=>bubbla(k,[],dag);c.append(k)}
+  else c.append(el('b','',nr))}r.append(c);d=plus(d,1)}b.append(r)}while(D(d).getMonth()===mo);
+ t.append(b);box.append(t);m.append(box)}vy.append(m)}
+let popFran;
+const skBok=(d,p)=>{const o=(sk.schema.dagar||{})[d]&&(sk.schema.cykel||[]).some(k=>k);return el('em',(o?'andrad':'')+(p[d]?'':' tomt'),p[d]||(o?'–':''))};
+function skVal(dag){const s=sk.schema,d=el('div'),v=el('div','passval'),nu=(sk.pass||{})[dag]||'-',rull=s.cykel.some(k=>k);d.append(el('b','',fm(dag,{weekday:'long',day:'numeric',month:'long'})));if(nu!=='-')d.append(el('small','',typ(nu).namn+' '+typ(nu).start+'–'+typ(nu).slut+(s.sokt.includes(dag)?', sökt ledigt':'')));
+ const satt=async k=>{if(k)s.dagar[dag]=k;else delete s.dagar[dag];stangPop();await spar();sk=await get('/api/skift?'+new URLSearchParams({ar:y0,kod:vald}));const y=$('yta').scrollTop;ritaEn();$('yta').scrollTop=y};
+ for(const t of [...s.typer,{kod:'-',namn:'Ledig'}]){const b=el('button','',tn(t));b.setAttribute('aria-pressed',t.kod===nu);b.onclick=()=>satt(t.kod);v.append(b)}if(rull&&s.dagar[dag]){const b=el('button','','Enligt schemat');b.onclick=()=>satt('');v.append(b)}d.append(v);return d}
+function bubbla(k,tr,dag){const p=$('pop');p.textContent='';if(dag&&skPa())p.append(skVal(dag));for(const x of tr){const d=el('div');d.append(el('b','',x.n),el('small','',span(x.a,x.b)+', '+veckor(x.a,x.b)));if(x.k==='afton')d.append(el('small','','Inte en röd dag, men många är lediga.'));if(x.p&&x.p.not)d.append(el('small','',x.p.not));if(x.p&&x.p.citat)d.append(el('small','','Ur källan: ”'+x.p.citat.slice(0,140)+'”'));p.append(d)}
+ p.hidden=false;popFran=k;const r=k.getBoundingClientRect(),w=290,H=p.offsetHeight;p.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+Math.min(r.width,300)/2-w/2))+'px';p.style.top=(r.bottom+8+H>innerHeight?Math.max(12,r.top-H-8):r.bottom+8)+'px'}
+const stangPop=()=>{$('pop').hidden=true;$('mer').hidden=true;$('oppnaMer').setAttribute('aria-expanded','false')};
+addEventListener('pointerdown',e=>{if(!$('pop').contains(e.target)&&!$('mer').contains(e.target)&&!$('oppnaMer').contains(e.target))stangPop();if(!$('sido').contains(e.target)&&e.target!==$('meny'))$('sido').classList.remove('oppen')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(!$('pop').hidden||!$('mer').hidden)){const f=$('mer').hidden?popFran:$('oppnaMer');stangPop();f&&f.focus()}});$('yta').addEventListener('scroll',stangPop);
+/* planera */
+let ko={n:10,barn:true,aftnar:true,sokt:[],bort:[]},kNr=0,plan=null,ansVad='en',egVad='sokt',angra;
+const kq=x=>new URLSearchParams({ar:y0,n:ko.n,barn:ko.barn?1:0,aftnar:ko.aftnar?1:0,...x}),dgr=n=>n+(n===1?' dag':' dagar'),sdgr=n=>n+(n===1?' semesterdag':' semesterdagar');
+/* skift: samma vy, men passen och avtalet styr */
+let sk={schema:{}},skP='',skV='rull',skF=null;
+const skPa=()=>!!sk.schema.pa,M=()=>skPa()?sk.schema:ko;
+const tal=(x,n=1)=>x.toLocaleString('sv-SE',{maximumFractionDigits:n});
+const enh=(x,hel)=>{if(sk.schema.enhet==='timmar'){const m=Math.round(x*60);return Math.floor(m/60)+' tim'+(m%60?' '+m%60+' min':'')}const v=hel?Math.floor(x+1e-6):Math.round(x*10)/10;return tal(v)+(v===1?' semesterdag':' semesterdagar')};
+const pas=n=>n+' pass',typ=k=>(sk.schema.typer||[]).find(t=>t.kod===k)||{namn:k,start:'',slut:''};
+const nEnh=()=>skPa()&&sk.schema.enhet==='timmar'?sk.schema.n+' timmar':sdgr(M().n);
+const jobb=d=>skPa()?!!d.x:!(d.t==='rod'||d.t==='helg'||d.t==='afton'&&ko.aftnar),semd=p=>p.dagar.filter(jobb).map(d=>d.d),kvard=p=>p.dagar.filter(d=>jobb(d)&&!d.s).map(d=>d.d);
+const spar=async()=>{if(skPa()){try{sk.schema={...sk.schema,...await post('/api/skift',sk.schema)}}catch(e){toast('Det gick inte att spara: '+e.message,()=>{})}return}try{ko={...ko,...await post('/api/plan',ko)}}catch{}};
+/* obrutna rader av semesterdagar, "28–30 december" */
+const sorterad=ds=>[...ds].sort();
+const rader=ds=>{const ut=[];for(const d of ds){const s=ut[ut.length-1];if(s&&plus(s[1],1)===d)s[1]=d;else ut.push([d,d])}return ut};
+const kort=(a,b,ar)=>{const o={day:'numeric',month:'long',...(ar?{year:'numeric'}:{})};return a===b?fm(a,o):a.slice(0,7)===b.slice(0,7)?D(a).getDate()+'–'+fm(b,o):fm(a,{day:'numeric',month:'long',...(ar&&a.slice(0,4)!==b.slice(0,4)?{year:'numeric'}:{})})+' – '+fm(b,o)};
+const lista=x=>x.length<2?x.join(''):x.slice(0,-1).join(', ')+' och '+x[x.length-1];
+/* samma månad skrivs en gång: "28–30 december, 4–5 och 7–8 januari" */
+const sokText=p=>{const r=rader(kvard(p)),ut=[];if(r.length>3)return pas(kvard(p).length)+', '+kort(r[0][0],r[r.length-1][1]);r.forEach(([a,b],i)=>{const n=r[i+1],samma=n&&a.slice(0,7)===b.slice(0,7)&&n[0].slice(0,7)===b.slice(0,7)&&n[1].slice(0,7)===b.slice(0,7);ut.push(samma?(a===b?''+D(a).getDate():D(a).getDate()+'–'+D(b).getDate()):kort(a,b))});return lista(ut).replace(/ ?– ?/g,m=>m.length>1?'\u00a0– ':'\u2060–\u2060').replace(/(\d) (?=[a-z])(?!och)/g,'$1\u00a0')};
+const nasta=()=>plan&&plan.plan.find(p=>!p.sokt);
+function toast(t,f){const o=$('toast');o.hidden=false;o.firstChild.textContent=t;clearTimeout(angra);angra=setTimeout(()=>o.hidden=true,7000);o.lastChild.onclick=()=>{o.hidden=true;f()}}
+async function andra(f,t){const s=skPa(),fore=JSON.parse(JSON.stringify(M()));f();await spar();ritaKlam();if(t)toast(t,async()=>{if(s)sk.schema=fore;else ko=fore;await spar();ritaKlam()})}
+const sok=p=>andra(()=>{const d=kvard(p);M().sokt=[...new Set([...M().sokt,...d])];M().bort=M().bort.filter(x=>!d.includes(x))},'Markerat som sökt');
+function kRad(p,val){const r=el('div','kp'),h=el('div','h');h.append(el('b','',p.namn),el('span','u',dgr(p.langd)+' ledigt'));h.append(el('small','',span(p.start,p.slut)+', '+(skPa()?pas(p.pass)+', '+enh(p.semester)+(p.helgavdr?' efter avdrag för '+(p.helgavdr===1?'en helgdag':p.helgavdr+' helgdagar'):''):sdgr(p.semester))+(!p.sokt&&kvard(p).length<semd(p).length?', '+(semd(p).length-kvard(p).length)+' redan sökta':'')+(p.skola?'. Barnen har skola '+(skPa()?p.skola+' av dagarna':dgr(p.skola)):p.okant&&!p.sokt?'. Skoldagar är inte kända':'')));
+ const m=el('div','rem');for(const d of p.dagar){const s=el('span','',fm(d.d,{weekday:'narrow'})),j=jobb(d),c=el('i','c '+(j?'sem':d.t==='arbete'?'helg':d.t)+(d.b==='skola'&&(j||skPa())?' skola':''),D(d.d).getDate());s.title=fm(d.d,{weekday:'long',day:'numeric',month:'long'})+(d.n?', '+d.n:'')+(j?skPa()?', '+typ(d.p).namn:', semesterdag':'')+(d.b==='skola'&&(j||skPa())?', barnen har skola':'');s.append(c);if(skPa())s.append(el('em','',d.x?d.p:''));m.append(s)}
+ r.append(h,m);if(val){const a=el('div','atg'),d=semd(p);if(p.sokt){const b=el('button','ja');b.innerHTML='<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 5.3 2.4 2.4 4.6-5.2"/></svg>';b.append('Sökt');b.title='Ta bort markeringen';b.setAttribute('aria-pressed','true');b.onclick=()=>andra(()=>{M().sokt=M().sokt.filter(x=>!d.includes(x))},'Inte längre markerat som sökt');a.append(b)}
+  else{const d=kvard(p),b=el('button','','Markera som sökt'),c=el('button','','Hoppa över');b.onclick=()=>sok(p);c.onclick=()=>andra(()=>{M().bort=[...new Set([...M().bort,...d])];M().sokt=M().sokt.filter(x=>!d.includes(x))},'Överhoppat. Planen är omräknad');a.append(b,c)}r.append(a)}
+ return r}
+async function ritaKlam(){const nr=++kNr,k=kn();$('kN').textContent=nEnh();$('kMin').disabled=M().n<=stegS();$('kPlus').disabled=M().n>=stegS()*40;QA('[data-o]').forEach(b=>b.setAttribute('aria-pressed',!!M()[b.dataset.o]));skVy();
+ const eg=rader([...(M().sokt||[]),...(M().bort||[])].filter(d=>d>=idag).sort()).length;$('kEgna').textContent=eg?'Egna dagar, '+eg:'Egna dagar';
+ const v=await get(skPa()?'/api/skift?'+new URLSearchParams({ar:y0,kod:vald}):'/api/klam?'+kq({kod:vald}));if(nr!==kNr)return;plan=v;if(skPa()){sk=v;skHur()}const s=$('kSum'),pl=$('kPlan'),ch=$('kChans'),n=nasta();s.textContent=pl.textContent=ch.textContent='';
+ if(n){$('kRub').textContent='Sök ledigt '+sokText(n);s.append((kvard(n).length<semd(n).length?'Med det du redan har sökt är du ledig ':'Då är du ledig '),el('b','',(skPa()?n.langd+' hela dagar':dgr(n.langd))),', '+kort(n.start,n.slut)+'.'+(v.skoldata?n.skola?' Barnen i '+k.namn+' har skola '+(skPa()?n.skola+' av dagarna.':dgr(n.skola)+'.'):' Barnen i '+k.namn+' är också lediga.':''))}
+ else if(v.plan.length){$('kRub').textContent='Allt är sökt';s.append(summa(v)+'.')}
+ else if(skPa()&&!v.kant){$('kRub').textContent='Lägg in ditt schema';s.append('Sedan visar programmet vilka pass du ska söka ledigt.')}
+ else if(M().barn&&!v.skoldata){$('kRub').textContent=k.namn;s.append('Loven för '+y0+'/'+(y0+1)+' är inte kända. Stäng av ”Bara när barnen är lediga” för att planera efter röda dagar.')}
+ else{$('kRub').textContent=k.namn;s.append(skPa()?'Inget förslag passar dina val. Prova fler '+(sk.schema.enhet==='timmar'?'timmar':'semesterdagar')+', en kortare ledighet eller stäng av ”Bara när barnen är lediga”.':'Det finns inget bra tillfälle med så få dagar. Prova fler semesterdagar.')}
+ $('kHuvud').hidden=!v.plan.length;$('kKop').hidden=!n;$('kIcs').classList.toggle('p',!n);
+ if(v.plan.length){const g=el('div','grupp');v.plan.forEach(p=>g.append(kRad(p,true)));pl.append(el('h2','',summa(v)),g)}
+ if(skPa())return ritaKrock(v,ch,k);
+ const t=[],o=ko.n-v.semester;if(v.plan.length&&o>0)t.push(sdgr(o)+' blir över. Fler ger just nu ingen extra utdelning.');if(o<0)t.push('Du har sökt '+sdgr(-o)+' mer än du har angett.');
+ if(v.skoldata)t.push('Alla lov före sommaren motsvarar '+sdgr(v.tacka)+', om barnen inte går på fritids.');if(v.preliminar)t.push('Lovdatumen i '+k.namn+' är preliminära eller behöver kontrolleras.');$('kText').textContent=t.join(' ');
+ if(v.chanser.length){const g=el('div','grupp');v.chanser.forEach(p=>g.append(kRad(p,true)));ch.append(g)}else ch.append(el('p','dam','Inga fler chanser det här läsåret.'))}
+const stegS=()=>skPa()&&sk.schema.enhet==='timmar'?8:1;
+const steg=async x=>{M().n=Math.max(stegS(),M().n+x*stegS());$('kN').textContent=nEnh();if(skPa())return spar().then(ritaKlam);ritaKlam();clearTimeout(steg.t);steg.t=setTimeout(spar,400)};$('kMin').onclick=()=>M().n>stegS()&&steg(-1);$('kPlus').onclick=()=>M().n<40*stegS()&&steg(1);
+$('kIcs').onclick=()=>laddaNer(skPa()?'/api/skift?'+new URLSearchParams({ar:y0,kod:vald,format:'ics'}):'/api/klam?'+kq({kod:vald,format:'ics'}));
+/* ansökan */
+function ritaAns(){const n=nasta(),ps=ansVad==='en'?[n]:plan.plan.filter(p=>!p.sokt),r=ps.flatMap(p=>rader(kvard(p))),sum=ps.reduce((s,p)=>s+kvard(p).length,0);QA('#ansVad button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===ansVad));$('ansVad').firstChild.textContent=n.namn.length>22?'Nästa period':n.namn;
+ if(skPa()){const ds=ps.flatMap(p=>p.dagar.filter(d=>d.x&&!d.s));$('ansText').value='Hej!\n\nJag vill ansöka om semester för de här passen:\n\n'+ds.map(d=>{const t=typ(d.p);return '• '+fm(d.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', '+t.namn.toLowerCase()+' '+t.start+'–'+t.slut}).join('\n')+'\n\nTotalt '+pas(ds.length)+', cirka '+enh(ds.reduce((s,d)=>s+d.k,0))+'. Säg gärna till om något av passen inte passar.\n\nMed vänlig hälsning\n';$('ansInfo').textContent='';return}
+ $('ansText').value='Hej!\n\nJag vill ansöka om semester:\n\n'+r.map(([a,b])=>'• '+kort(a,b,true)+' ('+dgr(dagar(a,b)+1)+')').join('\n')+'\n\nTotalt '+sdgr(sum)+'. Säg gärna till om någon av dagarna inte passar.\n\nMed vänlig hälsning\n';$('ansInfo').textContent=''}
+$('kKop').onclick=()=>{ansVad='en';ritaAns();$('ans').showModal()};QA('#ansVad button').forEach(b=>b.onclick=()=>{ansVad=b.dataset.a;ritaAns()});
+$('ansKop').onclick=async()=>{try{await navigator.clipboard.writeText($('ansText').value);$('ansInfo').textContent='Kopierat. Klistra in i ert semestersystem eller ett mejl.'}catch{$('ansText').select();$('ansInfo').textContent='Texten är markerad. Tryck Ctrl+C.'}};
+$('ansMejl').onclick=()=>{const a=el('a');a.href='mailto:?subject='+encodeURIComponent('Semesteransökan')+'&body='+encodeURIComponent($('ansText').value.replace(/\n/g,'\r\n'));a.click()};
+$('ansSokt').onclick=()=>{const ps=ansVad==='en'?[nasta()]:plan.plan.filter(p=>!p.sokt),d=ps.flatMap(kvard);$('ans').close();andra(()=>{M().sokt=[...new Set([...M().sokt,...d])]},'Markerat som sökt')};
+/* egna dagar */
+function ritaEgna(){QA('#egVad button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===egVad));const l=$('egLista');l.textContent='';for(const [k,t] of [['sokt','Ledig'],['bort','Arbetar']]){const rs=rader(M()[k].filter(d=>d>=idag).sort());if(!rs.length)continue;l.append(el('h3','',t));const g=el('div','k');for(const [a,b] of rs){const r=el('div','r'),x=el('button','knapp','Ta bort');x.setAttribute('aria-label','Ta bort '+kort(a,b));x.onclick=async()=>{M()[k]=M()[k].filter(d=>d<a||d>b);await spar();ritaEgna();ritaKlam()};const s=el('span','',kort(a,b,true));s.style.flex=1;r.append(s,x);g.append(r)}l.append(g)}}
+$('kEgna').onclick=()=>{$('egInfo').textContent='';$('egFran').min=$('egTill').min=idag;ritaEgna();$('egna').showModal()};QA('#egVad button').forEach(b=>b.onclick=()=>{egVad=b.dataset.e;ritaEgna()});
+$('egFran').onchange=()=>{if(!$('egTill').value||$('egTill').value<$('egFran').value)$('egTill').value=$('egFran').value};
+$('egLagg').onclick=async()=>{const a=$('egFran').value,b=$('egTill').value||a,i=$('egInfo');if(!a||b<a){i.textContent='Välj en första och en sista dag.';return}if(dagar(a,b)>120){i.textContent='Välj högst fyra månader åt gången.';return}
+ if(skPa()){const ut=[];for(let y of new Set([+a.slice(0,4)-1,+a.slice(0,4),+b.slice(0,4)])){const p=(await get('/api/skift?'+new URLSearchParams({ar:y,kod:vald}))).pass;for(let d=a;d<=b;d=plus(d,1))if(p[d]&&!ut.includes(d))ut.push(d)}
+  if(!ut.length){i.textContent='Du har inga pass de dagarna.';return}const an=egVad==='sokt'?'bort':'sokt';M()[egVad]=[...new Set([...M()[egVad],...ut])];M()[an]=M()[an].filter(d=>!ut.includes(d));await spar();$('egFran').value=$('egTill').value='';i.textContent=pas(ut.length)+(egVad==='sokt'?' markerade som lediga.':' undantagna.');ritaEgna();ritaKlam();return}
+ const roda2=new Set([...await get('/api/roda?ar='+a.slice(0,4)),...await get('/api/roda?ar='+b.slice(0,4))].filter(r=>r.rod||ko.aftnar).map(r=>r.datum)),ds=[];for(let d=a;d<=b;d=plus(d,1))if(D(d).getDay()%6&&!roda2.has(d))ds.push(d);if(!ds.length){i.textContent='Du är redan ledig de dagarna.';return}
+ const an=egVad==='sokt'?'bort':'sokt';M()[egVad]=[...new Set([...M()[egVad],...ds])];M()[an]=M()[an].filter(d=>!ds.includes(d));await spar();$('egFran').value=$('egTill').value='';i.textContent=(egVad==='sokt'?sdgr(ds.length)+' tillagda.':dgr(ds.length)+' undantagna.');ritaEgna();ritaKlam()};
+/* mer */
+$('oppnaMer').onclick=()=>{const m=$('mer'),o=m.hidden;stangPop();if(!o)return;const r=$('oppnaMer').getBoundingClientRect();m.hidden=false;m.style.top=r.bottom+8+'px';m.style.left=Math.max(12,Math.min(innerWidth-276,r.right-264))+'px';$('oppnaMer').setAttribute('aria-expanded','true');m.querySelector('button').focus()};
+QA('#mer button').forEach(b=>b.onclick=()=>{const v=b.dataset.m;stangPop();if(v==='lista')visa('lista');else if(v==='alla'||v==='potential'){$('allaVad').value=v==='alla'?'lov':'klam';visa('alla')}else if(v==='regler')oppnaRegler();else if(v==='kopia'||v==='hem'){$('kpInfo').textContent='';$(v).showModal()}else $({webb:'oppnaPren',skift:'kSkift',ladda:'oppnaExport',pren:'oppnaPren',hamta:'oppnaHamta'}[v]).onclick();$('yta').scrollTop=0});
+$('mer').onkeydown=e=>{const b=[...QA('#mer button')],i=b.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();b[(i+(e.key==='ArrowDown'?1:-1)+b.length)%b.length].focus()}};
+const summa=v=>skPa()?pas(v.antal)+', '+enh(v.semester,true)+', ger '+dgr(v.ledigt)+' ledigt':sdgr(v.semester)+' ger '+dgr(v.ledigt)+' ledigt';
+function skVy(){const s=skPa();$('kMinst').hidden=!s;$('kSkift').textContent=s?'Schema':'Jag arbetar skift';$('kVal2').hidden=$('kHur').hidden=s;$('kHurS').hidden=!s;$('kChR').textContent=s?'Storhelger och lov':'Fler chanser';$('kFs').textContent=s?'Pass att söka ledigt':'Semesterdag';if(s){const m=$('kMinst'),v=sk.schema.minst;m.value=v;if(m.selectedIndex<0)m.value='7'}}
+$('kMinst').onchange=e=>andra(()=>{sk.schema.minst=+e.target.value});
+/* avtalstexten visas både i planen och i schemat */
+const regel=()=>{const s=sk.schema,t=s.enhet==='timmar';if(s.yrke==='polis'&&t)return 'Passets längd minus rast, plus tillägg för natt och helg enligt polisens arbetstidsavtal (ASA/Polis 26 §, utgåva mars 2021). Pass på helgdagar kan kosta något mindre än här. Kontrollera mot ert avtal.';if(t)return 'Passets längd minus rast. Kontrollera mot ert avtal.';return 'Ett pass kostar '+tal(5/(s.snitt||sk.snitt||5),2)+' semesterdagar: 5 delat med '+tal(s.snitt||sk.snitt||5,2)+' pass i veckan. '+(s.yrke==='radd'||s.yrke==='ambulans'?'Så räknar kommuner och regioner (Allmänna bestämmelser § 27, AB 25). En helgdag måndag till fredag räknas bort om du är ledig minst en vecka. Privata arbetsgivare kan ha andra avtal.':s.yrke==='polis'?'Polisens semester räknas normalt i timmar.':'Ditt avtal kan räkna annorlunda. Kontrollera med arbetsgivaren.')};
+function skHur(){$('kHurS').textContent='Bara hela lediga dagar räknas. Med ”Bara när barnen är lediga” ska barnen vara lediga minst så många dagar i rad som du har valt. Dagen då ett nattpass slutar räknas som arbetsdag. '+regel()}
+function ritaKrock(v,ch,k){const t=[],s=sk.schema,o=s.n-v.semester;if(v.plan.length&&Math.floor(o+1e-6)>=1&&o>=v.perPass)t.push(enh(o,true)+' blir över.');if(o<=-1)t.push('Du har sökt mer än du har angett.');if(v.till<T()&&v.kant)t.push('Ditt schema är inlagt till och med '+fm(v.till,{day:'numeric',month:'long',year:'numeric'})+'.');if(v.preliminar)t.push('Lovdatumen i '+k.namn+' är preliminära eller behöver kontrolleras.');$('kText').textContent=t.join(' ');if(v.regler.length){const b=el('button','lankk','Schemat har '+(v.regler.length===1?'en sak':v.regler.length+' saker')+' att fråga om');b.onclick=oppnaRegler;$('kText').append(t.length?' ':'',b)}
+ if(!v.kant){ch.append(el('p','dam','Visas när schemat är inlagt.'));return}
+ const rad=(g,a,b,c,arb)=>{const r=el('div','krock'),x=el('span'),y=el('span',arb?'arb':'led',c);x.append(el('b','',a),el('small','',b));r.append(x,y);g.append(r)};
+ if(v.lov.length){const g=el('div','grupp');for(const l of v.lov)rad(g,l.namn,span(l.start,l.slut),l.arbetar?'Arbetar '+l.arbetar+' av '+l.dagar+' vardagar':'Ledig',l.arbetar);ch.append(el('h2','','Barnens lov'),g)}
+ if(v.helger.length){const g=el('div','grupp');for(const l of v.helger){const p=l.pass&&typ(l.pass);rad(g,l.namn,fm(l.datum,{weekday:'long',day:'numeric',month:'long'}),p&&!l.ledig?p.namn+' '+p.start+'–'+p.slut:l.natt?'Nattpass slutar på morgonen':l.ledig?'Ledig om du söker passet':'Ledig',p&&!l.ledig||l.natt)}ch.append(el('h2','','Storhelger'),g)}}
+/* schemat */
+const sI=t=>$('sInfo').textContent=t||'';
+async function skSpar(){try{sk.schema={...sk.schema,...await post('/api/skift',sk.schema)};sI();const p=await get('/api/skift?'+new URLSearchParams({ar:y0,kod:vald}));sk=p;ritaSchema();return true}catch(e){sI('Det gick inte att spara: '+e.message+'.');return false}}
+/* 7, 0730 och 7.30 går lika bra som 07:30 */
+const klock=v=>{const x=v.trim().match(/^(\d{1,2})[:.]?(\d\d)?$/);return x&&+x[1]<25&&+(x[2]||0)<60?String(x[1]%24).padStart(2,'0')+':'+(x[2]||'00'):v.trim()};
+/* två pass med samma namn skiljs åt med klockslag */
+const tn=t=>t.namn+(sk.schema.typer.filter(x=>x.namn===t.namn).length>1?' '+t.start+'–'+t.slut:'');
+const manI=()=>plus(idag,-((D(idag).getDay()+6)%7));
+function ritaSchema(){const s=sk.schema;$('sPa').checked=!!s.pa;$('sAllt').hidden=!s.pa;$('sYrke').value=s.yrke||'polis';if(!s.yrke)return;
+ const tb=$('sTyper');if(!tb.contains(document.activeElement)){tb.textContent='';s.typer.forEach((t,i)=>{const r=el('div','typ'),f=(c,v,ty,l,n)=>{const e=el('input',c);e.type=ty;e.value=v;e.setAttribute('aria-label',l+' för '+t.namn);e.onchange=()=>{const gammal=t.kod;t[n]=n==='rast'?Math.max(0,parseInt(e.value)||0):n==='kod'?e.value.trim().toUpperCase():n==='start'||n==='slut'?klock(e.value):e.value.trim();e.value=t[n];if(n==='kod'&&t.kod&&t.kod!==gammal){s.cykel=s.cykel.map(k=>k===gammal?t.kod:k);for(const d in s.dagar)if(s.dagar[d]===gammal)s.dagar[d]=t.kod;if(skP===gammal)skP=t.kod}skSpar()};return e};
+  const ra=el('label','','Rast');ra.append(f('ra',t.rast,'text','Rast i minuter','rast'),'min');const x=el('button','kryss');x.innerHTML=KRYSS;x.setAttribute('aria-label','Ta bort '+t.namn);x.hidden=s.typer.length<2;x.onclick=()=>{s.typer.splice(i,1);skSpar()};
+  const k=f('b',t.kod,'text','Bokstav','kod');k.maxLength=3;r.append(k,f('n',t.namn,'text','Namn','namn'),f('tid',t.start,'text','Börjar','start'),el('span','','–'),f('tid',t.slut,'text','Slutar','slut'));if(s.enhet==='timmar')r.append(ra);r.append(x);tb.append(r)})}
+ QA('#sVad button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===skV));$('sRull').hidden=skV!=='rull';$('sDag').hidden=skV!=='dag';$('sFil').hidden=skV!=='fil';$('sTom').hidden=!Object.keys(s.dagar).length;
+ const n=s.cykel.length/7||0;$('sV').textContent=n?n+(n===1?' vecka':' veckor'):'Inget';$('sMin').disabled=!n;$('sPlus').disabled=n>=26;
+ const nu=n?((Math.round(dagar(s.start,manI())/7)%n)+n)%n:0,sn=$('sNu');sn.textContent='';for(let i=0;i<n;i++){const o=el('option','','vecka '+(i+1));o.value=i;sn.append(o)}sn.value=nu;sn.parentElement.hidden=n<2;
+ if(!s.typer.some(t=>t.kod===skP)&&skP!=='-')skP=s.typer[0].kod;const pe=$('sPensel');pe.textContent='';for(const t of [...s.typer,{kod:'-',namn:'Ledig'}]){const b=el('button','',tn(t));b.setAttribute('aria-pressed',t.kod===skP);b.onclick=()=>{skP=t.kod;QA('#sPensel button').forEach(x=>x.setAttribute('aria-pressed',x===b))};pe.append(b)}
+ pe.hidden=!n;$('sRull').querySelector('.info').hidden=!n;const c=$('sCykel');c.textContent='';if(n){const h=el('tr');for(const x of ['','M','T','O','T','F','L','S'])h.append(el('th','',x));c.append(h);for(let v=0;v<n;v++){const r=el('tr',n>1&&v===nu?'nu':'');r.append(el('th','',v+1));for(let d=0;d<7;d++){const i=v*7+d,td=el('td'),b=el('button',s.cykel[i]?'har':'',s.cykel[i]||'');b.setAttribute('aria-label','Vecka '+(v+1)+', '+['måndag','tisdag','onsdag','torsdag','fredag','lördag','söndag'][d]+', '+(s.cykel[i]?typ(s.cykel[i]).namn:'ledig'));b.onclick=()=>{const ny=skP==='-'||s.cykel[i]===skP?'':skP;s.cykel[i]=ny;b.textContent=ny;b.className=ny?'har':'';clearTimeout(ritaSchema.t);ritaSchema.t=setTimeout(skSpar,500)};td.append(b);r.append(td)}c.append(r)}}
+ $('sEnhet').value=s.enhet;$('sSnR').hidden=s.enhet!=='dagar';$('sSnI').textContent='Uträknat från schemat: '+(s.snitt?'eget värde används':tal(sk.snitt||5,2));if(document.activeElement!==$('sSnitt'))$('sSnitt').value=s.snitt?tal(s.snitt,2):'';$('sRegel').textContent=regel();$('sIcs').hidden=!sk.kant}
+$('kSkift').onclick=async()=>{sI();skF=null;ritaFunna();if(!sk.schema.yrke)sk.schema={...await get('/api/skift/mall?yrke=polis'),pa:false};ritaSchema();$('skift').showModal()};
+$('sPa').onchange=async e=>{sk.schema.pa=e.target.checked;await skSpar()};
+$('sYrke').onchange=async e=>{const s=sk.schema,m=await get('/api/skift/mall?yrke='+e.target.value),tomt=!s.cykel.some(k=>k)&&!Object.keys(s.dagar).length;if(tomt)s.typer=m.typer;s.yrke=m.yrke;if(s.enhet!==m.enhet){s.enhet=m.enhet;s.n=m.n}skSpar()};
+$('sNy').onclick=()=>{const s=sk.schema;let k='P',i=2;while(s.typer.some(t=>t.kod===k))k='P'+i++;s.typer.push({kod:k,namn:'Nytt pass',start:'08:00',slut:'16:00',rast:30});skSpar()};
+QA('#sVad button').forEach(b=>b.onclick=()=>{skV=b.dataset.s;sI();ritaSchema()});
+$('sPlus').onclick=()=>{const s=sk.schema;if(!s.cykel.length)s.start=manI();s.cykel.push('','','','','','','');skSpar()};
+$('sMin').onclick=()=>{const s=sk.schema;if(s.cykel.slice(-7).some(k=>k)&&!confirm('Den sista veckan har pass. Vill du ta bort den?'))return;s.cykel.splice(-7);skSpar()};
+$('sNu').onchange=e=>{sk.schema.start=plus(manI(),-7*e.target.value);skSpar()};
+$('sKal').onclick=()=>{$('skift').close();visa('kal')};$('sTom').onclick=()=>{if(confirm('Alla dagar som du har lagt in en och en eller från fil tas bort. Det rullande schemat finns kvar.')){sk.schema.dagar={};skSpar()}};
+$('sEnhet').onchange=e=>{const s=sk.schema;s.enhet=e.target.value;s.n=s.enhet==='timmar'?80:10;skSpar()};
+$('sSnitt').onchange=e=>{const v=parseFloat(e.target.value.replace(',','.'))||0;if(v<0||v>7){sI('Ange mellan 0 och 7 pass i veckan.');return}sk.schema.snitt=v;skSpar()};
+$('sIcs').onclick=()=>{laddaNer('/api/skift?'+new URLSearchParams({ar:y0,kod:vald,format:'ics',vad:'schema'}));sI(SPARAD)};
+$('sKlar').onclick=()=>$('skift').close();$('skift').addEventListener('close',()=>{clearTimeout(ritaSchema.t);if(sk.schema.yrke)post('/api/skift',sk.schema).catch(()=>{}).finally(rita)});
+/* schemafil: visa vad som hittades innan något läggs in */
+function ritaFunna(){const f=$('sFunna');f.textContent='';if(!skF)return;const g={};for(const p of skF.poster){const n=p.namn+'|'+p.start+'|'+p.slut;(g[n]=g[n]||{...p,antal:0,ds:[]}).antal++;g[n].ds.push(p)}
+ const gs=Object.values(g).sort((a,b)=>b.antal-a.antal),l=t=>{const m=s=>+s.slice(0,2)*60+ +s.slice(3),x=m(t.slut)-m(t.start);return x<=0?x+1440:x};gs.forEach(x=>x.val=l(x)>=240);f.append(el('h3','','Hittade pass'));const k=el('div','k'),b=el('button','knapp p bred');
+ const upp=()=>{const n=gs.filter(x=>x.val).reduce((s,x)=>s+x.antal,0);b.textContent='Lägg in '+pas(n);b.disabled=!n};for(const x of gs){const r=el('label'),t=el('span','',x.namn),i=el('input','vaxel');t.append(el('small','',x.start+'–'+x.slut+', '+pas(x.antal)+', '+(x.antal>1?'från ':'')+fm(x.ds[0].d,{day:'numeric',month:'long',year:'numeric'})));i.type='checkbox';i.checked=x.val;i.onchange=()=>{x.val=i.checked;upp()};r.append(t,i);k.append(r)}
+ upp();f.append(k,el('p','info',(skF.not?skF.not+' ':'')+'Dagar utan pass inom perioden blir lediga.'),b);b.onclick=async()=>{b.disabled=true;try{const r=await post('/api/skift/lagg',{poster:gs.filter(x=>x.val).flatMap(x=>x.ds)});sk.schema=r.schema;skF=null;ritaFunna();if(await skSpar())sI(pas(r.antal)+' inlagda.')}catch(e){sI('Det gick inte: '+e.message+'.');b.disabled=false}}}
+$('sOppna').onclick=()=>$('sVal').click();
+$('sVal').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;skF=null;ritaFunna();sI('Läser…');try{const r=await fetch('/api/skift/las?'+new URLSearchParams({namn:f.name}),{method:'POST',headers:{'X-Lovkalender':'1'},body:f}),j=await r.json();if(!r.ok)throw Error(j.fel);skF=j;sI();ritaFunna()}catch(x){sI('Det gick inte: '+x.message+'.')}};
+async function ritaPotential(){const nr=++kNr,r=await get('/api/klam/alla?'+kq({}));if(nr!==kNr||vis!=='alla'||$('allaVad').value!=='klam')return;const b=$('allaRader');b.textContent='';
+ $('allaHuvud').innerHTML='<tr><th>Kommun<th>Ledigt<th>Klämdagar då barnen är lediga<th>Semester för att täcka loven<th>Underlag</tr>';
+ const m=K.filter(k=>r[k.kod].skoldata),ut=k=>r[k.kod].varde;
+ $('allaInfo').textContent=m.length?'Så långt räcker '+sdgr(ko.n)+(ko.barn?' när de bara tas ut då barnen är lediga':'')+', från i dag till och med juli '+(y0+1)+'. Störst utdelning först.'+(skPa()?' Räknat på arbete måndag till fredag, inte ditt skiftschema.':''):'Inga kommuner har kända lov för det här läsåret.';
+ for(const k of [...K].sort((a,b)=>r[b.kod].skoldata-r[a.kod].skoldata||ut(b)-ut(a)||r[b.kod].klamBarn-r[a.kod].klamBarn||r[a.kod].tacka-r[b.kod].tacka||a.namn.localeCompare(b.namn,'sv'))){if($('lan').value&&k.lan!==$('lan').value)continue;const v=r[k.kod],t=el('tr'),n=el('td'),kb=el('button','',k.namn);kb.onclick=()=>{vis='klam';valj(k.kod);$('yta').scrollTop=0};n.append(kb,el('small','',k.lan));t.append(n);
+  if(!v.skoldata){t.append(el('td','','–'),el('td','','–'),el('td','','–'),el('td','','Lov saknas'))}else{const l=el('td','',dgr(v.ledigt));l.append(el('small','',sdgr(v.semester)));t.append(l,el('td','',v.klamBarn+' av '+v.klamdagar),el('td','',dgr(v.tacka)),el('td','',v.preliminar?'Behöver kollas':'Exakta datum'))}b.append(t)}}
+$('allaVad').onchange=()=>rita();
+function ritaAlla(){if($('allaVad').value==='klam')return ritaPotential();kNr++;$('allaHuvud').innerHTML='<tr><th>Kommun<th>Höstlov<th>Sportlov<th>Påsklov<th>Underlag</tr>';const b=$('allaRader');b.textContent='';const N={ok:'Exakta datum',osaker:'Behöver kollas',vecka:'Preliminär vecka',saknas:'Saknas'},c={ok:0,osaker:0,vecka:0,saknas:0};
+ for(const k of [...K].sort((a,b)=>a.namn.localeCompare(b.namn,'sv'))){const v=alla[k.kod];c[v.niva]++;if($('lan').value&&k.lan!==$('lan').value)continue;const r=el('tr'),n=el('td'),kb=el('button','',k.namn);kb.onclick=()=>{vis='kal';valj(k.kod);$('yta').scrollTop=0};n.append(kb,el('small','',k.lan));r.append(n);
+  for(const t of ['hostlov','sportlov','pasklov']){const p=v.poster.find(p=>p.typ===t&&inom(p)),q=el('td','',p?'v. '+vecka(p.start)+(vecka(p.slut)!==vecka(p.start)?'–'+vecka(p.slut):''):'–');if(p&&p.status!=='vecka')q.append(el('small','',fm(p.start,{day:'numeric',month:'short'})+' – '+fm(p.slut,{day:'numeric',month:'short'})));r.append(q)}
+  const s=el('td','',N[v.niva]);if(v.fel)s.append(el('small','',v.fel));r.append(s);b.append(r)}
+ $('allaInfo').textContent=`Läsåret ${y0}/${y0+1}. ${c.ok} har exakta datum, ${c.osaker} behöver kollas, ${c.vecka} har bara preliminära veckor och ${c.saknas} saknas.`}
+function rita(){stangPop();$('en').hidden=vis==='alla'||vis==='klam';$('klam').hidden=vis!=='klam';$('alla').hidden=vis!=='alla';$('oppnaExport').hidden=$('oppnaPren').hidden=vis==='alla'||vis==='klam';$('oppnaMer').hidden=false;QA('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vis));vis==='alla'?ritaAlla():vis==='klam'?ritaKlam():skPa()?ritaMedSkift():ritaEn()}
+async function ritaMedSkift(){const n=++kNr,v=await get('/api/skift?'+new URLSearchParams({ar:y0,kod:vald}));if(n!==kNr)return;sk=v;ritaEn()}
+function visa(v){vis=v;rita();if(matchMedia('(max-width:820px)').matches)visaNu(v)}
+/* telefonen visar en månad i taget, så börja på den som är nu */
+const visaNu=async v=>{$('yta').scrollTop=0;if(v!=='kal')return;for(let i=0;i<20;i++){const n=document.querySelector('.man .nu');if(n){$('yta').scrollTop=n.offsetTop-$('yta').querySelector('.verktyg').offsetHeight-12;return}await new Promise(r=>setTimeout(r,50))}};
+function valj(k){vald=k;$('sidoRub').textContent='Kommuner';post('/api/val',{vald:k});const s=$('lista').scrollTop;ritaSido();$('lista').scrollTop=s;rita()}
+async function ladda(){alla=await get('/api/alla');const s=$('lista').scrollTop;ritaSido();$('lista').scrollTop=s;rita()}
+/* export */
+const exq=f=>'/api/export?'+new URLSearchParams({format:f,kod:vald,ar:y0,tva:$('tva').checked?1:0,val:Object.keys(ex).filter(k=>ex[k]).join(',')});
+async function exinfo(){const j=await get(exq('antal'));$('ladda').disabled=!j.antal;$('exinfo').textContent=!j.antal?'Välj minst en sort att ta med.':j.antal+(j.antal===1?' händelse':' händelser')+(j.prel?', varav '+j.prel+' preliminära':'')+(j.osakra?', '+j.osakra+' att kontrollera':'')+(j.prel||j.osakra?'. De märks i filen.':'.')}
+$('oppnaExport').onclick=()=>{$('exr').textContent='Ladda ner '+kn().namn;$('extva').textContent=(y0+1)+'/'+(y0+2)+', om kommunen har beslutat datumen';ex={...pa};QA('#exval input').forEach(i=>i.checked=ex[i.dataset.k]);$('export').showModal();exinfo()};
+$('tva').onchange=exinfo;$('ladda').onclick=()=>{laddaNer(exq(document.querySelector('[name=fmt]:checked').value));$('exinfo').textContent=SPARAD};
+QA('[data-stang]').forEach(b=>b.onclick=()=>b.closest('dialog').close());QA('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+/* regler */
+const RT={langt:a=>['Långa pass',a.antal+(a.antal===1?' pass':' pass')+' är längre än 13 timmar, det längsta '+a.varde+'. Då ryms inte 11 timmars vila på samma dygn.'],dygn:a=>['Kort vila mellan pass',a.antal+(a.antal===1?' gång':' gånger')+' är vilan kortare än 11 timmar, som kortast '+a.varde+'. Första gången är '+fm(a.datum,{day:'numeric',month:'long'})+'.'],vecka:a=>['Kort veckovila',a.antal+(a.antal===1?' vecka':' veckor')+' saknar 36 timmar i sträck. Den första är vecka '+vecka(a.datum)+'.'],snitt:a=>['Många timmar',a.varde+' i veckan i snitt. Lagens gräns är 48 timmar.']};
+function oppnaRegler(){const x=$('rSchema'),f=$('rFrist');x.textContent=f.textContent='';
+ if(skPa()&&sk.kant){x.append(el('h3','','Ditt schema'));const k=el('div','k regel');if(!sk.regler.length)k.append(el('p','','Schemat följer lagens huvudregler om vila och arbetstid, så långt programmet kan se.'));for(const a of sk.regler){const [n,t]=RT[a.sort](a),p=el('p');p.append(el('b','',n),t);k.append(p)}x.append(k);if(sk.regler.length)x.append(el('p','info','Det behöver inte vara fel. Kollektivavtal får avvika, men be arbetsgivaren visa vilken regel som gäller. Jour, beredskap och övertid räknas inte här.'))}
+ const nu=nasta();if(nu){const d=D(nu.start);d.setMonth(d.getMonth()-2);const s=S(d);f.append(el('h3','','Din nästa ledighet'));const k=el('div','k regel'),p=el('p');p.append(el('b','',nu.namn+', '+kort(nu.start,nu.slut)),s<idag?'Tvåmånadersgränsen för att anmäla föräldraledighet eller ta ut sparade dagar har passerat. Fråga så snart du kan, arbetsgivaren kan säga ja ändå.':'Vill du använda föräldraledighet eller sparade dagar behöver du säga till senast '+fm(s,{day:'numeric',month:'long',year:'numeric'})+'.');k.append(p);f.append(k)}
+ $('regler').showModal();$('regler').scrollTop=0}
+/* säkerhetskopia */
+$('kpSpara').onclick=()=>{laddaNer('/api/kopia');$('kpInfo').textContent='Filen är sparad bland dina hämtade filer.'};$('kpLas').onclick=()=>$('kpFil').click();
+$('kpFil').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!confirm('Kopian ersätter den kommun, plan och det schema som finns här nu.'))return;try{await post('/api/kopia',JSON.parse(await f.text()));location.reload()}catch(x){$('kpInfo').textContent='Det gick inte: '+(x instanceof SyntaxError?'filen är inte en säkerhetskopia':x.message)+'.'}};
+/* webbversionen */
+let instFraga;const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,HEMMA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+document.documentElement.classList.toggle('ios',IOS);addEventListener('beforeinstallprompt',e=>{e.preventDefault();instFraga=e;$('hInst').hidden=false});
+$('hInst').onclick=()=>{instFraga&&instFraga.prompt();$('hem').close()};$('hemTips').onclick=()=>$('hem').showModal();
+function startaWebb(s){const h=Object.values(alla).reduce((m,v)=>(v.hamtad||'')>m?v.hamtad:m,'');$('webbfot').textContent='Loven lästes '+fm(h,{day:'numeric',month:'long',year:'numeric'})+'.';$('hemTips').hidden=HEMMA||!matchMedia('(max-width:820px)').matches;QA('[data-m=hem]').forEach(b=>b.hidden=HEMMA);
+ if(s.ny){$('sidoRub').textContent='Välj din kommun';$('sido').classList.add('oppen')}}
+function oppnaPrenWebb(){const f=(window.LOVPREN||{})[vald],u=f&&new URL(f,location.href).href;for(const i of ['pA','pB','pC'])$(i).hidden=true;$('pW').hidden=false;$('prr').textContent='Prenumerera på '+kn().namn;$('pWja').hidden=!u;$('pWnej').hidden=!!u;pInfo('');if(u){$('pWtext').textContent='Kalendern hämtar själv nya lov och ändringar.';$('pWoppna').href=u.replace(/^https?/,'webcal');$('pWkop').onclick=async()=>{await navigator.clipboard.writeText(u);pInfo('Länken är kopierad. Klistra in den i Google Kalender eller Outlook.')}}$('pren').showModal()}
+$('pWladda').onclick=()=>{$('pren').close();$('oppnaExport').onclick()};
+/* prenumeration */
+let pr={},pl='kod';
+const pInfo=t=>$('pInfo').textContent=t;
+function ritaPren(){const k=kn(),pa=vald in (pr.lankar||{});$('prr').textContent=pr.uppe?'Prenumerera på '+k.namn:'Prenumerera';$('pA').hidden=!!pr.ansluten;$('pB').hidden=!pr.ansluten||pr.uppe;$('pC').hidden=!pr.ansluten||!pr.uppe;
+ if(!pr.ansluten)return;$('pSidor').href='https://github.com/'+pr.repo+'/settings/pages';$('pNamn').textContent=k.namn;$('pPa').checked=pa;$('pRoda').checked=pr.roda;$('pWebb').checked=pr.webb;$('pWebbL').hidden=!pr.webb;if(pr.webb&&!$('pWqr').src.includes('webb'))$('pWqr').src='/api/qr?kod=webb';$('pAuto').checked=pr.auto;
+ if(pl==='kod'&&!pa&&pr.roda)pl='roda';if(pl==='roda'&&!pr.roda)pl='kod';$('pLank').hidden=!pa&&!pr.roda;const b=QA('#pVilken button');b[0].textContent=k.namn;b[0].hidden=!pa;b[1].hidden=!pr.roda;b.forEach(x=>x.setAttribute('aria-pressed',x.dataset.l===pl));
+ const q='/api/qr?kod='+(pl==='kod'?vald:'');if(!$('pLank').hidden&&!$('pQr').src.endsWith(q))$('pQr').src=q;QA('#pVal input').forEach(i=>i.checked=pr.val.includes(i.dataset.k));
+ pInfo((pr.fel?'Senaste publiceringen misslyckades: '+pr.fel+'. ':pr.publicerad?'Senast ändrad '+pr.publicerad+'. ':'')+(pr.garUt?'Nyckeln gäller till '+pr.garUt+'.':''))}
+async function prenPost(u,b,v){pInfo(v||'Sparar…');QA('#pren button,#pren input').forEach(x=>x.disabled=true);let f='';try{pr=await post(u,b)}catch(e){f=e.message;try{pr=await get('/api/pren')}catch{}}QA('#pren button,#pren input').forEach(x=>x.disabled=false);ritaPren();if(f)pInfo('Det gick inte: '+f+'.');return !f}
+$('oppnaPren').onclick=async()=>{if(WEBB)return oppnaPrenWebb();pl='kod';pr=await get('/api/pren');pInfo('');ritaPren();$('pren').showModal()};
+$('pAnslut').onclick=async()=>{const ok=await prenPost('/api/pren/anslut',{repo:$('pRepo').value,nyckel:$('pNyckel').value,kod:vald},'Ansluter och laddar upp…');if(ok){$('pNyckel').value='';await prenPost('/api/pren/testa',{},'Kontrollerar…');if(!pr.uppe)pInfo('')}};
+$('pTesta').onclick=async()=>{if(await prenPost('/api/pren/testa',{},'Kontrollerar…')&&!pr.uppe)pInfo('Kalendern svarar inte än. Det kan ta några minuter första gången.')};
+$('pPa').onchange=e=>{if(!e.target.checked&&!confirm('Länken till '+kn().namn+' slutar fungera för alla som prenumererar. Vill du ta bort den?')){e.target.checked=true;return}pl='kod';prenPost('/api/pren/andra',{kod:vald,pa:e.target.checked})};
+$('pWebb').onchange=async e=>{const pa=e.target.checked;if(!pa&&!confirm('Mobilversionen slutar fungera för alla som använder länken. Vill du ta bort den?')){e.target.checked=true;return}if(await prenPost('/api/pren/andra',{webb:pa},pa?'Laddar upp mobilversionen. Det kan ta någon minut…':'Tar bort…')&&pa)pInfo('Uppladdad. Det kan ta några minuter innan sidan syns.')};
+$('pWk').onclick=async()=>{await navigator.clipboard.writeText(pr.webbLank);$('pWk').textContent='Kopierad';setTimeout(()=>$('pWk').textContent='Kopiera länken',1600)};
+$('pRoda').onchange=e=>prenPost('/api/pren/andra',{roda:e.target.checked});$('pAuto').onchange=e=>prenPost('/api/pren/andra',{auto:e.target.checked});
+$('pFran').onclick=()=>{if(confirm('Nyckeln tas bort från datorn och kalendrarna slutar uppdateras. Filerna ligger kvar på GitHub.'))prenPost('/api/pren/koppla-fran',{})};
+QA('#pVilken button').forEach(b=>b.onclick=()=>{pl=b.dataset.l;ritaPren()});
+$('pKopiera').onclick=async()=>{await navigator.clipboard.writeText(pl==='kod'?pr.lankar[vald]:pr.rodaLank);$('pKopiera').textContent='Kopierad';setTimeout(()=>$('pKopiera').textContent='Kopiera länken',1600)};
+/* hämtning */
+let forra='',varv=0;
+async function status(){let s;try{s=await get('/api/status'+(varv++%5===0?'?llm=1':''))}catch{$('fotstatus').textContent=$('jobbtext').textContent='Programmet är stängt. Starta Lovkalender igen.';return}
+ if('modell'in s&&varv%5===1){$('llmstatus').textContent=s.modell?'Ansluten till '+s.modell+'.':'Ingen LLM svarar. Loven som följer med programmet visas ändå.';status.m=s.modell}
+ const j=s.jobb;$('fotstatus').textContent=j.pagar?`Hämtar, ${j.klara} av ${j.totalt}`:status.m?'Ansluten till '+status.m:'Lästa '+fm(Object.values(alla).reduce((m,v)=>(v.hamtad||'')>m?v.hamtad:m,'2026-12-23'),{day:'numeric',month:'long'});
+ $('jobb').hidden=!j.pagar;$('hStopp').hidden=!j.pagar;['hEn','hSak','hUrl'].forEach(i=>$(i).disabled=j.pagar);
+ if(j.pagar){$('prog').max=j.totalt;$('prog').value=j.klara;$('jobbtext').textContent=`${j.klara} av ${j.totalt} klara, ${j.lyckad} med datum. ${j.nu}`}
+ else if(j.slut)$('jobbtext').textContent=j.slut==='Klart'?`Klart. ${j.lyckad} av ${j.totalt} kommuner gav datum.`:j.slut;
+ const nu=j.klara+'|'+j.pagar+'|'+s.jamf;if(nu!==forra){forra=nu;ladda()}}
+const kor=async b=>{try{await post('/api/hamta',b);status()}catch(e){$('jobbtext').textContent='Det gick inte: '+e.message+'.'}};
+$('oppnaHamta').onclick=()=>$('hamta').showModal();$('hEn').onclick=()=>kor({vad:'en',kod:vald});$('hSak').onclick=()=>kor({vad:'saknade'});$('hUrl').onclick=()=>kor({vad:'en',kod:vald,url:$('url').value.trim()});$('hStopp').onclick=()=>post('/api/stopp');
+$('sLlm').onclick=async()=>{try{await post('/api/val',{llm:$('llm').value.trim()});varv=0;status()}catch(e){$('jobbtext').textContent='Det gick inte: '+e.message+'.'}};
+$('meny').onclick=()=>$('sido').classList.toggle('oppen');QA('[data-v]').forEach(b=>b.onclick=()=>visa(b.dataset.v));$('lan').onchange=rita;
+$('kommun').oninput=ritaSido;$('kommun').onkeydown=e=>{if(e.key==='Enter'){const t=ritaSido()[0];if(t){$('kommun').value='';if(vis==='alla')vis='klam';valj(t.kod);$('lista').querySelector('[aria-current]').scrollIntoView({block:'center'})}}};
+$('lasar').onchange=async e=>{y0=+e.target.value;roda=await get('/api/roda?ar='+y0);rita()};
+for(const [k,n,c] of GRUPP){const b=el('button','');b.style.setProperty('--c','var('+c+')');b.dataset.t=k;b.setAttribute('aria-pressed','true');b.innerHTML='<i><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 5.3 2.4 2.4 4.6-5.2"/></svg></i>';b.append(n);b.onclick=()=>{pa[k]=!pa[k];b.setAttribute('aria-pressed',pa[k]);rita()};$('val').append(b);
+ const l=el('label'),i=el('input','vaxel');i.type='checkbox';i.dataset.k=k;i.onchange=()=>{ex[k]=i.checked;exinfo()};l.append(el('span','',n),i);$('exval').append(l);
+ const l2=el('label'),i2=el('input','vaxel');i2.type='checkbox';i2.dataset.k=k;i2.onchange=()=>prenPost('/api/pren/andra',{val:[...QA('#pVal input')].filter(x=>x.checked).map(x=>x.dataset.k)});l2.append(el('span','',n),i2);if(k!=='rod')$('pVal').append(l2)}
+QA('[data-o]').forEach(b=>{b.style.setProperty('--c','var(--tint)');const t=b.textContent;b.innerHTML='<i><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 5.3 2.4 2.4 4.6-5.2"/></svg></i>';b.append(t);b.onclick=()=>andra(()=>{M()[b.dataset.o]=!M()[b.dataset.o]})});
+if(!WEBB)addEventListener('pagehide',()=>navigator.sendBeacon('/api/hejda'));
+(async()=>{const s=await get('/api/start');K=s.kommuner;vald=s.vald;ar0=y0=s.lasar;$('llm').value=s.llm;if(s.plan&&s.plan.n)ko={...ko,...s.plan,sokt:s.plan.sokt||[],bort:s.plan.bort||[]};
+ for(const l of [...new Set(K.map(k=>k.lan))].sort((a,b)=>a.localeCompare(b,'sv'))){const o=el('option','',l);o.value=l;$('lan').append(o)}
+ for(let y=ar0;y<ar0+5;y++){const o=el('option','',y+'/'+(y+1));o.value=y;$('lasar').append(o)}
+ roda=await get('/api/roda?ar='+y0);sk=await get('/api/skift?'+new URLSearchParams({ar:y0,kod:vald}));await ladda();$('lista').querySelector('[aria-current]')?.scrollIntoView({block:'center'});if(WEBB)startaWebb(s);else{status();setInterval(status,2000)}})();
+</script></body></html>
